@@ -8,7 +8,57 @@ Newelle 是一个 Linux 桌面 AI 助手应用，使用 Python + GTK4 开发，�
 - **源码目录**：`src/`（打包为 `newelle` 包，`package_dir={"newelle": "src"}`）
 - **核心模块**：`controller.py`、`main.py`、`window.py`、`modes.py`、`skills.py`、`tools.py`、`extensions.py`、`ui_controller.py`
 
-## 当前变更记录（2026-11-23）
+## 当前变更记录（2026-11-26）
+
+### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 至 `ac3dc45b`
+
+上游新增 1 个提交 `ac3dc45b`（Add support for stopwords），内容是唤醒词中断 TTS 播报功能：新增 `wakeword-stop-tts`（播报中说出唤醒词即中断 TTS）与 `wakeword-stop-words`（逗号分隔的停止词，无需唤醒词即可中断）两个设置，并顺带引入 openwakeword 唤醒词 handler 支持。
+
+冲突处理：
+
+| 文件 | 处理 |
+|------|------|
+| `data/io.github.qwersyk.Newelle.gschema.xml` | 采用上游：新增 `wakeword-stop-tts`（b）、`wakeword-stop-words`（s，默认 `"stop, cancel, quiet"`）两个键 |
+| `src/constants.py` | 采用上游：唤醒词设置组 `wakeword` 的 settings 列表加入 `wakeword-stop-tts`、`wakeword-stop-words` |
+| `src/controller.py` | 采用上游：`NewelleSettings.load_settings` 读取 `wakeword_stop_tts`/`wakeword_stop_words`；`compare_settings` 比较这两个键 |
+| `src/ui/settings.py` | 采用上游：新增「Interrupt TTS」开关行与「TTS Stop Words」输入行，并以 `stop_tts_row.active` 绑定 `stop_words_entry.sensitive` |
+| `src/utility/wakeword_detector.py` | **采用上游完整版**：加入 `wakeword_handler`（openwakeword）、`tts_interrupt_callback`、`is_tts_playing`、`stop_words` 参数及 TTS 中断逻辑（`_tts_interrupt_active`/`_interrupt_tts`/`_maybe_start_interrupt_check`/`_run_interrupt_check`/`_transcribe_audio_wakeword`）。由于 `window.py` 不传这些参数（默认 `None`/`""`），在本地安全降级 |
+| `src/window.py` | **保留本地剥离状态**：不引入上游新增的 `wakeword_handler`/`tts_interrupt_callback`/`is_tts_playing`/`stop_words` 参数调用；`_is_tts_playing`/`on_wakeword_interrupt_tts` 方法按剥离惯例注释（它们依赖已剥离的 `self.tts`），否则运行时 `AttributeError` |
+
+已知行为变化：
+
+- 本地已剥离 TTS 组件（`self.tts` 不存在）与 openwakeword（`wakeword_handler` 固定为 `None`），因此 TTS 中断功能在本地不生效：`tts_interrupt_callback`/`is_tts_playing` 默认 `None`，`_tts_interrupt_active()` 恒为 `False`；`wakeword_handler` 恒为 `None`，跳过 openwakeword 分支
+- gschema 新增的两个键在设置页已绑定；用户改动不会触发 TTS 中断，设置值保留在 dconf 中
+- `setup.py` 的 `EXCLUDED_MODULES` 不含 `wakeword_detector.py`（本来就在打包内），无需改动
+
+验证结果：
+
+- ✅ `python3 -m compileall src` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ 通过临时 `newelle->src` 符号链接导入 `utility.wakeword_detector`、`window` 成功；`WakewordDetector.__init__` 含 `tts_interrupt_callback`/`stop_words` 参数
+- ❌ 未启动 GUI 实测
+
+## 变更记录（2026-11-25）
+
+### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 至 `42a8df80`
+
+上游新增 1 个提交 `42a8df80`（Add speak button near to a message），内容是消息操作栏的「朗读」按钮，属于 TTS 功能。
+
+| 文件 | 处理 |
+|------|------|
+| `src/handlers/tts/tts.py` | 保持删除（TTS 已剥离） |
+| `src/window.py` | 保留本地剥离状态；上游对 `mute_tts` 的改动（`if self.tts is not None:`）只落在已注释的代码中 |
+| `src/ui/widgets/chat_history.py` | 不引入上游改动，保持本地版本。上游新增的 `SpeechRequest`、`read_message_aloud`、`speak_button` 依赖已剥离的 `controller.handlers.tts` 和未引入的 `newelle_settings.tts_quoted_only`，引入后点击按钮会 `AttributeError` |
+
+恢复朗读按钮需要先恢复 TTS 组件和 `tts-quoted-only` 设置，再从 `42a8df80` 取回 `chat_history.py` 的改动。
+
+验证结果：
+
+- ✅ `python3 -m compileall src` 通过
+- ✅ 通过临时 `newelle->src` 符号链接导入 `utility.strings`、`constants`、`controller`、`window`、`main`、`ui.widgets.chat_history`、`ui.widgets.chat_tab` 成功
+- ❌ 未启动 GUI 实测
+
+## 变更记录（2026-11-23）
 
 ### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 至 `652bca4a`
 
