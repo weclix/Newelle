@@ -8,7 +8,51 @@ Newelle 是一个 Linux 桌面 AI 助手应用，使用 Python + GTK4 开发，�
 - **源码目录**：`src/`（打包为 `newelle` 包，`package_dir={"newelle": "src"}`）
 - **核心模块**：`controller.py`、`main.py`、`window.py`、`modes.py`、`skills.py`、`tools.py`、`extensions.py`、`ui_controller.py`
 
-## 当前变更记录（2026-11-26）
+## 当前变更记录（2026-11-27）
+
+### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 至 `30ac33fe`
+
+上游新增 2 个提交，内容是「生成过程中排队/插入（steer）消息」与「唤醒词插入消息」：
+
+- `b863bc5b` Add the option to steer/queue messages —— 生成中按 `Alt+Enter` 排队、`Ctrl+Alt+Enter` 插入到下一次模型请求；新增待发送消息弹窗、发送按钮图标切换、`WorkspaceStorage.pending_messages`
+- `30ac33fe` Add the option to steer on wakeword —— 新增 `voice-message-action`、`wakeword-message-action` 两个设置，唤醒词与 voice mode 的消息按配置在回复期间排队或插入
+
+冲突处理：
+
+| 文件 | 处理 |
+|------|------|
+| `src/ui/widgets/chat_tab.py` | `_finish_generation_chain` 处冲突：采纳上游新增的 `if self._send_next_pending(): return ...` 与 `self.generate_suggestions()`，TTS 播放/自动录音部分保持本地剥离注释（`# 已剥离：TTS 组件 / STT 自动听写`） |
+| `src/ui/voice_mode.py` | `_play_response` 处冲突：保留上游新增的非 TTS 方法 `_submit_to_running_chat`（供 1010 行调用），`_play_response` 维持本地剥离注释版 |
+
+自动合并（无冲突，均保留本地剥离状态）：
+
+- `data/io.github.qwersyk.Newelle.gschema.xml`：新增 `voice-message-action`（默认 `queue`）、`wakeword-message-action`（默认 `steer`）
+- `src/constants.py`：两个设置组分别加入新键
+- `src/ui/settings.py`：新增 `_voice_message_action_row`，在唤醒词与 Voice Mode 设置页加入下拉行
+- `src/ui/shortcuts.py`：新增 `QUEUE_MESSAGE_MODIFIERS`/`STEER_MESSAGE_MODIFIERS` 与快捷键说明
+- `src/window.py`：新增 `submit_voice_message`、`_wakeword_steers`；唤醒词发送改走 `tab.submit_voice_message`
+- `src/main.py`：`show_voice_mode` 增加 `main_window`/`initial_steer` 参数
+- `src/ui/voice_mode.py`：`__init__` 增加 `initial_steer`；提交前先尝试 `_submit_to_running_chat`
+- `src/controller.py`：删除聊天时清理 `pending_messages`
+- `src/workspaces.py`：`WorkspaceStorage` 新增内存态 `pending_messages`（不持久化）
+- `src/ui/widgets/chat_history.py`、`message.py`、`multiline.py`：小幅修正（建议列表 status 检查、`self.state` 修正、回车处理）
+
+已知行为变化：
+
+- 排队/插入消息功能完整可用，不依赖 TTS/STT 组件
+- `wakeword-message-action` 默认 `steer`，即唤醒词在回复期间默认插入到下一次模型请求
+- `pending_messages` 仅存于内存，重启后丢失（上游设计如此）
+- `chat_tab.py` 中的 TTS 播报、自动重启录音仍为剥离状态，`_send_next_pending` 在生成链结束后优先于 `generate_suggestions` 执行
+
+验证结果：
+
+- ✅ `python3 -m compileall src` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ 临时 `newelle->src` 符号链接导入 `constants`、`controller`、`window`、`main`、`ui.settings`、`ui.voice_mode`、`ui.widgets.chat_tab`、`ui.shortcuts`、`workspaces` 全部成功
+- ✅ 新增符号检查通过：`ChatTab.submit_voice_message`、`_send_next_pending`、`MainWindow.submit_voice_message`、`_wakeword_steers`、`VoiceModeWindow._submit_to_running_chat`、`WorkspaceStorage().pending_messages`、两个新 gschema 键在 `SETTINGS_GROUPS` 中
+- ❌ 未启动 GUI 实测
+
+## 变更记录（2026-11-26）
 
 ### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 至 `ac3dc45b`
 
