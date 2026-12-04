@@ -70,9 +70,9 @@ class BuildData(Command):
         (SYSTEM_DATA / "applications").mkdir(parents=True)
         run_tool("msgfmt", "--desktop", "-d", "po", "--template", f"data/{APP_ID}.desktop.in",
                  "-o", SYSTEM_DATA / "applications" / f"{APP_ID}.desktop")
-        (SYSTEM_DATA / "appdata").mkdir(parents=True)
-        run_tool("msgfmt", "--xml", "-d", "po", "--template", f"data/{APP_ID}.appdata.xml.in",
-                 "-o", SYSTEM_DATA / "appdata" / f"{APP_ID}.appdata.xml")
+        (SYSTEM_DATA / "metainfo").mkdir(parents=True)
+        run_tool("msgfmt", "--xml", "-d", "po", "--template", f"data/{APP_ID}.metainfo.xml.in",
+                 "-o", SYSTEM_DATA / "metainfo" / f"{APP_ID}.metainfo.xml")
 
 
 class BuildPy(build_py):
@@ -95,7 +95,7 @@ setup(
     packages=["newelle"] + [f"newelle.{name}" for name in find_packages("src")],
     data_files=[
         ("share/applications", [(SYSTEM_DATA / "applications" / f"{APP_ID}.desktop").as_posix()]),
-        ("share/appdata", [(SYSTEM_DATA / "appdata" / f"{APP_ID}.appdata.xml").as_posix()]),
+        ("share/metainfo", [(SYSTEM_DATA / "metainfo" / f"{APP_ID}.metainfo.xml").as_posix()]),
         ("share/icons/hicolor/scalable/apps", [f"data/icons/hicolor/scalable/apps/{APP_ID}.svg"]),
         ("share/icons/hicolor/symbolic/apps", [f"data/icons/hicolor/symbolic/apps/{APP_ID}-symbolic.svg"]),
     ],
