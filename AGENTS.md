@@ -8,6 +8,97 @@ Newelle 是一个 Linux 桌面 AI 助手应用，使用 Python + GTK4 开发，�
 - **源码目录**：`src/`（打包为 `newelle` 包，`package_dir={"newelle": "src"}`）
 - **核心模块**：`controller.py`、`main.py`、`window.py`、`modes.py`、`skills.py`、`tools.py`、`extensions.py`、`ui_controller.py`
 
+## 当前变更记录（2026-12-07）
+
+### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 的 `dev` 分支至 `b05cdd8`
+
+`upstream/dev` 自上次合并点 `61b5644` 新增 4 个提交：
+
+- `653fcf3` Keep MCP STDIO connections active during a session —— MCP stdio 服务器在整个会话期间保持子进程与 session 存活
+- `81b924e` Add the option to add steering messages to llm loop —— `run_llm_with_tools` 新增 `get_steering_messages` 回调，工具调用后的后续请求前插入用户消息
+- `41ba090` Add option to steer and queue messages —— 仅改已剥离的 `interfaces/chat_interface.py`、`interfaces/telegram_handler.py`
+- `b05cdd8` Add pending messages in gui api —— 仅改已剥离的 `interfaces/gui_api_handler.py`
+
+冲突处理（按既定约定保持剥离状态）：
+
+| 文件 | 处理 |
+|------|------|
+| `src/handlers/interfaces/chat_interface.py`、`gui_api_handler.py`、`telegram_handler.py` | 保持删除（Interfaces 已剥离），`41ba090`/`b05cdd8` 未引入 |
+| `src/main.py` | 保持本地剥离：`run_headless` 仍整体注释，上游新增的 `finally: controller.close_application()` 不引入。相对 HEAD 无改动 |
+| `src/integrations/mcp.py` | 采用上游 imports 结构（`asyncio`/`ExitStack`/`NewelleExtension`/`Tool` 置顶），flatpak import 注释保留；保留本地 mcp>=2 兼容函数 `_mcp_attr`、`_open_streamable_http` |
+
+自动合并（本地兼容，直接采用）：
+
+- `src/controller.py`：`close_application` 新增 `mcp_integration.close()`；`get_mcp_integration` 改用 `integrationsloader.extensionsmap.get("mcp")`；`run_llm_with_tools` 新增 `get_steering_messages` 参数及工具调用后插入 steering 消息的逻辑（`uuid_lib`/`self.chats`/`schedule_save` 本地均存在）
+- `src/integrations/mcp.py`：新增 `_StdioSession`（持久 stdio 会话）、`_stdio_key`/`_stdio_server_key`/`_request_stdio`/`_close_stdio_sessions`、`close()`、`_stdio_portal`/`_stdio_stack`/`_stdio_lock`/`_stdio_closed`；`sync_get_tools_stdio`/`sync_call_tool_stdio` 改用持久 portal；`commit_mcp_server`/移除服务器加锁
+- `data/mcp_servers.json`：Playwright MCP 说明去掉「每次调用启动新 stdio 进程」的旧提示
+
+已知行为变化：
+
+- MCP stdio 服务器在同一会话内复用单个子进程与 session（`_stdio_portal`），会话结束由 `NewelleController.close_application` 调用 `mcp_integration.close()` 关闭
+- `run_llm_with_tools` 的 `get_steering_messages` 默认 `None`；本地无调用方传入（`interfaces` 已剥离，`chat_tab.py` 的排队消息走既有 `_send_next_pending` 链），行为不变
+- `41ba090`/`b05cdd8` 的 interfaces 改动因剥离未生效
+
+验证结果：
+
+- ✅ `python3 -m compileall src` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ `newelle.integrations.mcp`、`newelle.controller`、`newelle.main` 导入成功
+- ✅ 符号检查：`MCPIntegration.close`/`_stdio_key`/`_request_stdio`/`_close_stdio_sessions`、`run_llm_with_tools(get_steering_messages)`、`get_mcp_integration`（含 `extensionsmap`）
+- ❌ 未启动 GUI 实测，未实测 MCP stdio 服务器实际连接/复用
+
+## 变更记录（2026-12-04）
+
+### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 的 `dev` 分支至 `61b5644`
+
+**重要警告**：拉取时发现 `FrancescoCaracciolo/Newelle` 的 **`master` 分支已被改名为「Nyarch Assistant」**（应用 ID `moe.nyarchlinux.assistant`、项目名 `nyarchassistant`、恢复 meson 构建，并重新引入数百个本地已剥离的组件，与本地 HEAD 相差 476 commits / 37 万+ 行）。因此本次合并**不使用 `master`**，而改用保留 Newelle 身份（`io.github.qwersyk.Newelle`）的 **`upstream/dev`** 分支——它基于 `32bf215`，仅比改名基础多 1 个修复提交（`61b5644`）。
+
+`dev` 相对本地 merge-base（`30ac33fe`）的实质源码改动很小，其余为翻译文件（po）更新：
+
+- `31bf215` 系列：`data/mcp_servers.json` 新增 Keenable Search 目录项（`catalog_revision` 4→5）、Outcrawl 网页搜索、Git 版本更新
+- `b71b37d`：按 AppStream 新标准把 `appdata.xml.in` 重命名为 `metainfo.xml.in`
+- `45f80bf`：OpenAI TTS 改为流式响应（`client.audio.speech.with_streaming_response.create`）
+- `61b5644`：修复 ask question 工具的多选答案解析
+- `agent_tools.py`：新增 `_parse_options`，`options` 参数由逗号字符串改为数组（`type: array`），支持含逗号的选项
+- `question.py`：`RestoredQuestionWidget` 多选答案按整项匹配而非按逗号切分
+- `openai_handler.py`（LLM/embeddings）：`_("API Key for " + provider_name)` 改为 `_("API Key for {provider}").format(...)`
+
+冲突处理（全部为「本地已剥离删除 vs 上游修改」，按既定约定保持删除/剥离）：
+
+| 文件 | 处理 |
+|------|------|
+| `meson.build`、`data/meson.build`、`modules/git.json` | 保持删除（meson 已剥离） |
+| `src/handlers/llm/openai_handler.py` | 保持删除（OpenAI LLM 已剥离） |
+| `src/handlers/tts/custom_openai_tts.py`、`openai_tts_handler.py` | 保持删除（TTS 已剥离） |
+| `po/POTFILES` | 采用本地剥离版，仅把 `appdata.xml.in` 改为 `metainfo.xml.in` |
+
+自动合并（保留本地剥离状态，未引入上游功能）：
+
+- `src/constants.py`、`src/handlers/websearch/__init__.py`：Outcrawl 仍为剥离注释状态；`outcrawl_handler.py` 未进入工作树（本地从未跟踪该文件）
+- `src/meson.build`：本地不存在，自动保持删除
+
+已修改的本地文件：
+
+| 文件 | 变更内容 |
+|------|----------|
+| `setup.py` | 跟随 AppStream 改名：`appdata.xml.in`→`metainfo.xml.in`，安装目录 `share/appdata`→`share/metainfo`，输出 `{APP_ID}.metainfo.xml` |
+| `po/POTFILES` | 同上改名 |
+
+已知行为变化：
+
+- `metainfo.xml.in` 取代 `appdata.xml.in`；`setup.py` 已同步，`msgfmt --xml` 对新模板编译通过
+- Keenable Search 已加入 MCP 目录（`data/mcp_servers.json`）
+- ask question 工具的选项参数改为数组，多选答案按整项匹配（`agent_tools.py`、`question.py`）
+- Outcrawl 网页搜索、OpenAI TTS 流式改动、TTS handler 因剥离未生效
+
+验证结果：
+
+- ✅ `python3 -m compileall src` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ `msgfmt --xml -d po --template data/io.github.qwersyk.Newelle.metainfo.xml.in` 生成 metainfo 通过
+- ✅ `agent_tools.py`、`question.py`、`constants.py`、`websearch/__init__.py` AST 解析通过
+- ❌ 未启动 GUI 实测
+
 ## 当前变更记录（2026-11-27）
 
 ### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 至 `30ac33fe`
