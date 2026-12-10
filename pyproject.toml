@@ -31,6 +31,9 @@ dependencies = [
   "beautifulsoup4",
   "markdownify",
   "mcp",
+  # Native tool wrappers validate call_tool arguments against tool schemas.
+  # It is also pulled in by mcp, but tools.py imports it directly.
+  "jsonschema",
   "httpx",
   "faiss-cpu",
   "pysilero-vad"

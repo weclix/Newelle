@@ -8,7 +8,57 @@ Newelle 是一个 Linux 桌面 AI 助手应用，使用 Python + GTK4 开发，�
 - **源码目录**：`src/`（打包为 `newelle` 包，`package_dir={"newelle": "src"}`）
 - **核心模块**：`controller.py`、`main.py`、`window.py`、`modes.py`、`skills.py`、`tools.py`、`extensions.py`、`ui_controller.py`
 
-## 当前变更记录（2026-12-07）
+## 当前变更记录（2026-12-10）
+
+### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 的 `dev` 分支至 `899bdea`
+
+`upstream/dev` 自上次合并点 `b05cdd8` 新增 1 个提交 `899bdea`（Improve cache hits for tool search）——引入 `NativeToolScope`，把原生工具调用的启用集合与稳定声明从文本模式目录中解耦，并顺带把唤醒词的「打开 voice pill」开关升级为三态。
+
+主要源码改动：
+
+- `src/tools.py`：新增 `NativeToolScope`（直接工具 + 延迟工具、`tool_search`/`call_tool` 包装、`jsonschema` 参数校验、`fallback_schema`/`format_output`）；导出 `TOOL_SEARCH`/`CALL_TOOL` 常量；`get_tools_prompt` 注释改为「legacy text-mode discovery」
+- `src/controller.py`：`prepare_generation` 现在返回 9 元组（新增 `model`、`native_scope`）；`run_llm_with_tools` 用 `native_scope` 解析 wire name 并记录 `EffectiveTool`；新增 `get_effective_tool_name`、`_native_tool_scope`、`_explicit_native_catalog`、`_format_tool_prompt`；原生模式下默认工具提示替换为 `NATIVE_TOOLS_PROMPT`；`execute_tool_on_main_thread` 接受 `Tool` 对象
+- `src/constants.py`：新增 `NATIVE_TOOLS_PROMPT`；`SETTINGS_GROUPS["wakeword"]` 用 `wakeword-voice-pill` 取代 `wakeword-voice-mode`
+- `src/handlers/llm/llm.py`：`LLMHandler.supports_native_tool_calling=False` 与 `uses_native_tool_calling()`；`claude_handler.py` 设为 `True`
+- `src/ui/widgets/message.py`、`tool.py`、`chat_tab.py`：原生 `call_tool` 包装、延迟执行队列 `pending_executions`、运行时将 slot 更新为实际工具名/图标
+- `src/subagent_runtime.py`：子代理提示同样使用 `native_scope`
+- `src/utility/util.py`：`extract_tools_from_prompts` 传递 `strict` 字段
+- `src/utility/wakeword_detector.py`：`activation_callback` 改为返回是否由 voice pill 接管（新增 `_activate_voice_mode`）
+- `src/window.py`：`on_wakeword_voice_mode` 返回布尔；支持 `when-unfocused`
+- `data/io.github.qwersyk.Newelle.gschema.xml`：新增 `wakeword-voice-pill`（never/when-unfocused/always）
+- `src/utility/profile_settings.py`：读取旧配置时把 `wakeword-voice-mode` 迁移为 `wakeword-voice-pill`
+
+冲突处理（按既定约定保持剥离）：
+
+| 文件 | 处理 |
+|------|------|
+| `src/handlers/llm/gemini_handler.py`、`ollama_handler.py`、`openai_handler.py` | 保持删除（LLM 提供商已剥离），不引入上游改动 |
+| `src/tools.py` | 仅文件头 import 冲突：保留本地 `typing.Any/Optional` + `collections.abc.Callable` 风格，补入上游 `gettext` 导入 |
+
+本地适配：
+
+| 文件 | 变更内容 |
+|------|----------|
+| `pyproject.toml` | 显式加入 `jsonschema` 依赖（`tools.py` 直接 import，此前仅经 `mcp` 传递） |
+
+已知行为变化：
+
+- Claude 原生工具调用启用后，lazy 工具改由 `tool_search`/`call_tool` 包装；非 lazy 工具仍可直接调用
+- 原生调用若跳过 `tool_search`，`call_tool` 返回结果会附带 schema（`fallback_schema`）
+- 唤醒词「打开 voice pill」由布尔升级为三态；旧 `wakeword-voice-mode=true` 首次启动迁移为 `always`（`controller.__init__`），读取旧档案同样迁移
+- `when-unfocused` 下，存在任意激活窗口时不打开 voice pill
+
+验证结果：
+
+- ✅ `python3 -m compileall src` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ 导入检查：`controller`、`window`、`main`、`ui.settings`、`ui.voice_mode`、`ui.widgets.message/chat_tab/tool`、`tools`、`utility.wakeword_detector/profile_settings/replacehelper/util`、`subagent_runtime`、`constants`、`handlers.llm`
+- ✅ `NativeToolScope` 功能测试：直接/延迟工具解析、`tool_search` 返回 schema、`call_tool` + `fallback_schema` 校验与执行、`format_output`
+- ✅ `extract_tools_from_prompts` 正确传递 `strict=false`
+- ✅ `wakeword-voice-pill` 迁移逻辑（true→always / false→never）与 `SETTINGS_GROUPS` 键存在
+- ❌ 未启动 GUI 实测，未实际调用 Claude 原生工具调用链路
+
+## 变更记录（2026-12-07）
 
 ### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 的 `dev` 分支至 `b05cdd8`
 
