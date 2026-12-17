@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any
 import threading
 import os
 import shutil
@@ -17,7 +17,7 @@ from ...utility.strings import clean_prompt, remove_thinking_blocks
 
 class LlamaIndexMemoryHandler(MemoryHandler):
     key = "llamaindex"
-    
+
     def __init__(self, settings, path):
         super().__init__(settings, path)
         self.data_path = os.path.join(self.path, "llamaindex_memory")
@@ -28,14 +28,14 @@ class LlamaIndexMemoryHandler(MemoryHandler):
         self.llm = None
         self.rag = None
 
-    def set_handlers(self, llm: LLMHandler, embedding: EmbeddingHandler, rag: Optional[RAGHandler] = None):
+    def set_handlers(self, llm: LLMHandler, embedding: EmbeddingHandler, rag: RAGHandler|None = None):
         self.llm = llm
         self.embedding = embedding
         self.rag = rag
         self.load_index()
 
     def is_installed(self) -> bool:
-        return find_module("llama_index") is not None and find_module("tiktoken") is not None and find_module("faiss") is not None and find_module("llama_index.vector_stores") is not None
+        return find_module("llama_index") is not None and find_module("toktok") is not None and find_module("faiss") is not None and find_module("llama_index.vector_stores") is not None
 
     def install(self):
        # 已剥离：运行模块安装器
@@ -56,12 +56,12 @@ class LlamaIndexMemoryHandler(MemoryHandler):
             shutil.rmtree(self.data_path)
         self.index = None
         self.loaded = False
-        self.load_index() 
+        self.load_index()
 
     def load_index(self):
         if self.loading_thread and self.loading_thread.is_alive():
             return
-        
+
         if not self.is_installed():
             return
 
@@ -74,12 +74,12 @@ class LlamaIndexMemoryHandler(MemoryHandler):
 
                 if not os.path.exists(self.data_path):
                     os.makedirs(self.data_path)
-                
+
                 # Adapters need to be ready
                 while self.embedding is None or self.llm is None:
-                    # This might happen if set_handlers is called later? 
+                    # This might happen if set_handlers is called later?
                     # Actually set_handlers calls load_index.
-                    pass 
+                    pass
 
                 Settings.embed_model = self.get_embedding_adapter(self.embedding)
                 Settings.llm = self.get_llm_adapter()
@@ -96,7 +96,7 @@ class LlamaIndexMemoryHandler(MemoryHandler):
                     storage_context = StorageContext.from_defaults(vector_store=vector_store)
                     self.index = VectorStoreIndex([], storage_context=storage_context)
                     self.index.storage_context.persist(self.data_path)
-                
+
                 self.loaded = True
             except Exception as e:
                 print(f"Error loading LlamaIndex memory: {e}")
@@ -113,17 +113,17 @@ class LlamaIndexMemoryHandler(MemoryHandler):
         prompt = clean_prompt(prompt)
         if not self.is_installed():
             return []
-            
+
         if not self.loaded:
              if not self.loading_thread:
                  self.load_index()
              self.wait_for_loading()
-        
+
         if not self.index:
             return []
 
         from llama_index.core.retrievers import VectorIndexRetriever
-        
+
         max_memories = int(self.get_setting("max_memory_count", 5))
         similarity_threshold = float(self.get_setting("similarity_threshold", 0.7))
 
@@ -131,10 +131,10 @@ class LlamaIndexMemoryHandler(MemoryHandler):
             index=self.index,
             similarity_top_k=max_memories,
         )
-        
+
         nodes = retriever.retrieve(prompt)
         results = []
-        
+
         for node in nodes:
             if node.score >= similarity_threshold:
                  results.append(node.node.get_content())
@@ -170,7 +170,7 @@ class LlamaIndexMemoryHandler(MemoryHandler):
                 super().__init__(**kwargs)
                 self._embedding_model = embedding_model
                 self._embedding_size = embedding_model.get_embedding_size()
-                 
+
             async def _aget_query_embedding(self, query: str) -> list[float]:
                 return self._get_query_embedding(query)
 
@@ -231,5 +231,5 @@ class LlamaIndexMemoryHandler(MemoryHandler):
                 yield CompletionResponse(text=response, delta=response)
 
         adapter = LLMAdapter()
-        adapter.set_llm(self.llm) 
+        adapter.set_llm(self.llm)
         return adapter

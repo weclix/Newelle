@@ -1,6 +1,5 @@
 import os
 from datetime import datetime
-from typing import Optional
 import json
 import threading
 
@@ -38,9 +37,9 @@ class AgenticMemoryHandler(MemoryHandler):
         self.daily_notes_dir = os.path.join(self.memory_dir, "memory")
         self.index_dir = os.path.join(self.memory_dir, "llamaindex_index")
 
-        self.embedding: Optional[EmbeddingHandler] = None
-        self.llm: Optional[LLMHandler] = None
-        self.rag: Optional[RAGHandler] = None
+        self.embedding: EmbeddingHandler | None = None
+        self.llm: LLMHandler | None = None
+        self.rag: RAGHandler | None = None
         self.memory_index = None  # RAGIndex from self.rag.build_index
         self.chunks: list[MemoryChunk] = []
         self._lock = threading.Lock()
@@ -49,7 +48,7 @@ class AgenticMemoryHandler(MemoryHandler):
         self.message_count = 0
         self._background_update_thread = None
 
-    def set_handlers(self, llm: LLMHandler, embedding: EmbeddingHandler, rag: Optional[RAGHandler] = None):
+    def set_handlers(self, llm: LLMHandler, embedding: EmbeddingHandler, rag: RAGHandler | None = None):
         self.llm = llm
         self.embedding = embedding
         self.rag = rag
@@ -588,7 +587,7 @@ Recent conversations:
         except Exception as e:
             print(f"Error in RAG memory consolidation: {e}")
 
-    def _semantic_search(self, query: str, threshold: Optional[float] = None) -> list[str]:
+    def _semantic_search(self, query: str, threshold: float | None = None) -> list[str]:
         """Search for similar memories using embeddings
 
         Args:
@@ -676,7 +675,7 @@ Recent conversations:
 
         return "\n\n---\n\n".join(results)
 
-    def memory_get(self, path: Optional[str] = None, line_offset: Optional[int] = None, line_limit: Optional[int] = None) -> str:
+    def memory_get(self, path: str | None = None, line_offset: int | None = None, line_limit: int | None = None) -> str:
         """Tool: Read specific memory file by path"""
         if path is None:
             # If no path specified, read MEMORY.md
@@ -713,7 +712,7 @@ Recent conversations:
         except Exception as e:
             return f"Error reading memory file: {e}"
 
-    def memory_write(self, content: str, path: Optional[str] = None) -> str:
+    def memory_write(self, content: str, path: str | None = None) -> str:
         """Tool: Write content to a memory file"""
         if path is None:
             # Default to MEMORY.md
@@ -743,7 +742,7 @@ Recent conversations:
         except Exception as e:
             return f"Error writing to memory file: {e}"
 
-    def memory_append(self, content: str, path: Optional[str] = None) -> str:
+    def memory_append(self, content: str, path: str | None = None) -> str:
         """Tool: Append content to a memory file"""
         if path is None:
             # Default to today's daily note

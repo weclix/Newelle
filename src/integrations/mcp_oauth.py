@@ -15,9 +15,9 @@ from urllib.parse import parse_qs, urlencode, urlparse
 import urllib.request
 import urllib.error
 
-# Use httpx if available (from MCP), else fallback to urllib
+# Use httpx2 if available (from MCP), else fallback to urllib
 try:
-    import httpx
+    import httpx2
     HAS_HTTPX = True
 except ImportError:
     HAS_HTTPX = False
@@ -124,7 +124,7 @@ def _fetch_json(url: str, method: str = "GET", body: dict | None = None, headers
         req_headers.update(headers)
     if HAS_HTTPX:
         try:
-            with httpx.Client(timeout=30.0) as client:
+            with httpx2.Client(timeout=30.0) as client:
                 if method == "GET":
                     r = client.get(url, headers=req_headers)
                 else:
@@ -155,7 +155,7 @@ def _post_form(url: str, form: dict[str, Any], headers: dict | None = None) -> t
     data = urlencode(form).encode("utf-8")
     if HAS_HTTPX:
         try:
-            with httpx.Client(timeout=30.0) as client:
+            with httpx2.Client(timeout=30.0) as client:
                 r = client.post(url, content=data, headers=req_headers)
                 if r.status_code >= 200 and r.status_code < 300:
                     return (r.json(), r.status_code)
@@ -177,7 +177,7 @@ def _fetch_json_async(url: str, method: str = "GET", body: dict | None = None, h
     import asyncio
     if HAS_HTTPX:
         async def _do():
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx2.AsyncClient(timeout=30.0) as client:
                 if method == "GET":
                     r = await client.get(url, headers=headers or {})
                 else:
@@ -196,7 +196,7 @@ def discover_auth(mcp_url: str) -> tuple[dict | None, str | None]:
     """
     www_auth = ""
     if HAS_HTTPX:
-        with httpx.Client(timeout=30.0, follow_redirects=True) as client:
+        with httpx2.Client(timeout=30.0, follow_redirects=True) as client:
             for method, url, body in [
                 ("GET", mcp_url, None),
                 ("POST", mcp_url, {"jsonrpc": "2.0", "method": "initialize", "id": 1, "params": {}}),
@@ -500,7 +500,7 @@ def run_oauth_flow(
 
     token_data = urlencode(token_body)
     if HAS_HTTPX:
-        with httpx.Client(timeout=30.0) as client:
+        with httpx2.Client(timeout=30.0) as client:
             r = client.post(
                 token_endpoint,
                 content=token_data,

@@ -253,7 +253,7 @@ class ImageGeneratorWidget(Gtk.Box):
 
         def load_in_thread():
             try:
-                from PIL import Image as PILImage
+                from pillow_rs import Image as PILImage
                 from gi.repository import GLib
 
                 img = PILImage.open(path)
@@ -329,7 +329,7 @@ class ImageGeneratorWidget(Gtk.Box):
         os.makedirs(os.path.dirname(file_path), exist_ok=True)
 
         try:
-            from PIL import Image as PILImage
+            from pillow_rs import Image as PILImage
             width = self.current_pixbuf.get_width()
             height = self.current_pixbuf.get_height()
             rowstride = self.current_pixbuf.get_rowstride()

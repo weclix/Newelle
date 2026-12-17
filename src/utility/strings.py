@@ -601,11 +601,12 @@ def clean_message_tts(text: str, quoted_only: bool = False) -> str:
 
 @lru_cache(maxsize=16)
 def _get_encoding(model: str):
-    import tiktoken
-    try:
-        return tiktoken.encoding_for_model(model)
-    except KeyError:
-        return tiktoken.get_encoding("cl100k_base")
+    # toktok (toktok-rs) names its encodings directly; map model names to the
+    # closest encoding instead of the tiktoken encoding_for_model() lookup.
+    model = model.lower()
+    if any(k in model for k in ("gpt-4o", "o1", "o3", "o4", "gpt-4.1", "gpt-5")):
+        return "o200k_base"
+    return "cl100k_base"
 
 
 def count_tokens(text: str, model: str = "gpt-4o-mini") -> int:
@@ -613,7 +614,8 @@ def count_tokens(text: str, model: str = "gpt-4o-mini") -> int:
     Count the number of tokens in a string
     """
     try:
-        return len(_get_encoding(model).encode(text))
+        import toktok
+        return toktok.batch_count([text], encoding=_get_encoding(model))[0]
     except Exception:
         return len(text) // 4
 

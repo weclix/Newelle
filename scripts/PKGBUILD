@@ -6,11 +6,11 @@ pkgdesc="Your Ultimate Virtual Assistant"
 url="https://github.com/weclix/Newelle"
 license=('GPL-3.0-or-later')
 arch=('any')
-# newspaper4k (website reading) is not in the official repos; install it from
+# trafilatura (website reading) is not in the official repos; install it from
 # the AUR or with pip.
-depends=(python python-gobject python-cairo gtk4 libadwaita gtksourceview5 vte4 webkitgtk-6.0 librsvg
-         python-openai python-requests python-numpy python-pillow python-matplotlib
-         python-pylatexenc python-pyaudio python-tiktoken python-tldextract)
+depends=(python python-gobject python-cairocffi gtk4 libadwaita gtksourceview5 vte4 webkitgtk-6.0 librsvg
+         python-openai python-httpx2 python-numpy python-pillow-rs python-matplotlib-rs
+         python-pylatexenc python-pyaudio python-toktok-rs python-tldextract-rs python-trafilatura)
 optdepends=(
             'python-faiss: document RAG (AUR; also needs llama-index vector-stores-faiss and retrievers-bm25 from pip)'
             'gstreamer: screen recording')

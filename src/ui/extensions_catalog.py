@@ -26,7 +26,12 @@ from pathlib import PurePosixPath
 from urllib.parse import quote, urlparse
 
 import gi
-import requests
+import httpx2
+
+# Shared HTTP client used for catalog requests. httpx2.Response is not a context
+# manager, so streaming downloads use Client.stream() instead of requests' `with
+# requests.get(...) as response` style.
+_HTTP_CLIENT = httpx2.Client(timeout=(5, 30), follow_redirects=True)
 
 gi.require_version("WebKit", "6.0")
 from gi.repository import Adw, GLib, Gtk, WebKit
@@ -189,7 +194,7 @@ def _read_response(response, max_bytes=MAX_RESPONSE_BYTES, task=None, phase=None
             reset_progress=True,
             cancellable=True,
         )
-    for chunk in response.iter_content(64 * 1024):
+    for chunk in response.iter_bytes(64 * 1024):
         if not chunk:
             continue
         if task is not None:
@@ -207,12 +212,13 @@ def _read_response(response, max_bytes=MAX_RESPONSE_BYTES, task=None, phase=None
     return b"".join(chunks)
 
 
-def _github_json(url, session=requests, allow_not_found=False):
-    with session.get(
+def _github_json(url, session=None, allow_not_found=False):
+    client = session or _HTTP_CLIENT
+    with client.stream(
+        "GET",
         url,
         headers=_github_headers(),
         timeout=(5, 25),
-        stream=True,
     ) as response:
         if response.status_code == 404 and allow_not_found:
             return None
@@ -235,12 +241,13 @@ def _github_json(url, session=requests, allow_not_found=False):
             raise ExtensionCatalogError("GitHub returned invalid JSON") from exc
 
 
-def _github_bytes(url, session=requests, max_bytes=MAX_FILE_BYTES, task=None):
-    with session.get(
+def _github_bytes(url, session=None, max_bytes=MAX_FILE_BYTES, task=None):
+    client = session or _HTTP_CLIENT
+    with client.stream(
+        "GET",
         url,
         headers={**_github_headers(), "Accept": "application/octet-stream"},
         timeout=(5, 30),
-        stream=True,
     ) as response:
         response.raise_for_status()
         return _read_response(
@@ -427,7 +434,7 @@ def _release_files(release, session, task=None):
             continue
         try:
             content = _github_bytes(url, session, MAX_ARCHIVE_BYTES, task=task)
-        except (requests.RequestException, ExtensionCatalogError):
+        except (httpx2.RequestError, ExtensionCatalogError):
             continue
         if name.lower().endswith(".py"):
             members = [(name, content)]
@@ -551,12 +558,12 @@ def _readme(owner, repository, session):
         try:
             raw = _github_bytes(download_url, session, MAX_README_BYTES)
             return raw.decode("utf-8", errors="replace"), readme_url
-        except (requests.RequestException, ExtensionCatalogError):
+        except (httpx2.RequestError, ExtensionCatalogError):
             pass
     return _("The README could not be rendered."), readme_url
 
 
-def search_extensions(query="", page=1, sort_by="stars", per_page=DEFAULT_PAGE_SIZE, session=requests):
+def search_extensions(query="", page=1, sort_by="stars", per_page=DEFAULT_PAGE_SIZE, session=None):
     """Search public repositories carrying the Newelle extension topic."""
     if not isinstance(page, int) or page < 1:
         raise ExtensionCatalogError("page is invalid")
@@ -608,7 +615,7 @@ def search_extensions(query="", page=1, sort_by="stars", per_page=DEFAULT_PAGE_S
     }
 
 
-def load_extension_repository(repository, session=requests, task=None):
+def load_extension_repository(repository, session=None, task=None):
     """Load README and statically validated files for one repository."""
     owner, name = _repo_identity(repository["full_name"])
     branch = _required_string(
@@ -622,7 +629,7 @@ def load_extension_repository(repository, session=requests, task=None):
             session,
             allow_not_found=True,
         )
-    except (ExtensionCatalogError, requests.RequestException):
+    except (ExtensionCatalogError, httpx2.RequestError):
         # Public repositories can still be inspected from their public branch
         # archive when the unauthenticated API quota is exhausted.
         releases = None
@@ -640,7 +647,7 @@ def load_extension_repository(repository, session=requests, task=None):
         try:
             files = _repository_archive_files(owner, name, branch, session, task=task)
             source_label = _("Repository archive · {}" ).format(branch)
-        except (ExtensionCatalogError, requests.RequestException):
+        except (ExtensionCatalogError, httpx2.RequestError):
             # Keep the API tree as a fallback for unusually large or disabled
             # branch archives.
             files = _tree_files(owner, name, branch, session, task=task)
@@ -932,7 +939,7 @@ class ExtensionMarketplaceView(Gtk.Box):
             try:
                 result = search_extensions(query, page, self.current_sort)
                 error = None
-            except (ExtensionCatalogError, requests.RequestException, OSError, ValueError) as exc:
+            except (ExtensionCatalogError, httpx2.RequestError, OSError, ValueError) as exc:
                 result = None
                 error = str(exc)
             GLib.idle_add(self._finish_search, result, error, page, generation)
@@ -1103,7 +1110,7 @@ class ExtensionMarketplaceView(Gtk.Box):
             except DownloadCancelled:
                 result = None
                 error = _("Download cancelled")
-            except (ExtensionCatalogError, requests.RequestException, OSError, ValueError) as exc:
+            except (ExtensionCatalogError, httpx2.RequestError, OSError, ValueError) as exc:
                 result = None
                 error = str(exc)
             GLib.idle_add(self._finish_detail, result, error, generation, detail_stack)

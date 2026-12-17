@@ -128,7 +128,7 @@ class OpenAIImageHandler(ImageGeneratorHandler):
             return image_data.url
         elif hasattr(image_data, "b64_json") and image_data.b64_json:
             img_bytes = base64.b64decode(image_data.b64_json)
-            from PIL import Image
+            from pillow_rs import Image
             from io import BytesIO
             img = Image.open(BytesIO(img_bytes))
             if img.mode not in ("RGB", "RGBA"):

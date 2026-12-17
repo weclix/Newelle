@@ -1,5 +1,4 @@
 from abc import abstractmethod
-from typing import Optional
 from ..handler import Handler
 from ..llm.llm import LLMHandler
 from ..embeddings.embedding import EmbeddingHandler
@@ -26,7 +25,7 @@ class MemoryHandler(Handler):
         """
         self.memory_size = size
 
-    def set_handlers(self, llm: LLMHandler, embedding: EmbeddingHandler, rag: Optional[RAGHandler] = None):
+    def set_handlers(self, llm: LLMHandler, embedding: EmbeddingHandler, rag: RAGHandler | None = None):
         """Set the LLM and embedding handlers for memory operations.
 
         Args:

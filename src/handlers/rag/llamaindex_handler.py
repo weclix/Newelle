@@ -146,7 +146,7 @@ class LlamaIndexHanlder(RAGHandler):
        self._is_installed_cache = None
 
     def is_installed(self) -> bool:
-        return find_module("llama_index") is not None and find_module("tiktoken") is not None and find_module("faiss") is not None and find_module("llama_index.vector_stores") is not None and find_module("llama_index.retrievers.bm25") is not None
+        return find_module("llama_index") is not None and find_module("toktok") is not None and find_module("faiss") is not None and find_module("llama_index.vector_stores") is not None and find_module("llama_index.retrievers.bm25") is not None
 
     def index_exists(self) -> bool:
         _, data_path = self.get_paths()
@@ -547,7 +547,7 @@ class LlamaIndexHanlder(RAGHandler):
     @staticmethod 
     def parse_document_list(documents: list[str]):
         from llama_index.core import SimpleDirectoryReader, Document
-        import requests
+        import httpx2
         document_list = []
         urls = []
         for document in documents:
@@ -571,7 +571,7 @@ class LlamaIndexHanlder(RAGHandler):
         threads = []
         for index, url in enumerate(urls):
             def request(index, url):
-                response = requests.get(url)
+                response = httpx2.get(url)
                 url_documents[index] = Document(
                     text=response.text,
                     metadata={"source": url, "url": url, "source_type": "url"},
@@ -589,11 +589,13 @@ class LlamaIndexHanlder(RAGHandler):
         from llama_index.core import VectorStoreIndex, StorageContext 
         from llama_index.core.callbacks import TokenCountingHandler, CallbackManager
         from llama_index.vector_stores.faiss import FaissVectorStore
-        import tiktoken 
+        import toktok
         import faiss
-        counter = TokenCountingHandler(
-            tokenizer=tiktoken.encoding_for_model("gpt-4o").encode
-        )
+        # TokenCountingHandler expects a callable returning an iterable of token ids
+        # (its count is len() of the result). toktok counts directly, so wrap it.
+        def _tokenize(text: str) -> list[int]:
+            return [0] * toktok.batch_count([text], encoding="o200k_base")[0]
+        counter = TokenCountingHandler(tokenizer=_tokenize)
         self.llm.load_model(None)
         self.embedding.load_model()
         Settings.embed_model = self.get_embedding_adapter(self.embedding)

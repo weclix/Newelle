@@ -46,7 +46,7 @@ class ImageGeneratorHandler(Handler):
         self.cache_dir = os.path.join(path, "generated_images")
         os.makedirs(self.cache_dir, exist_ok=True)
 
-    def generate_image(self, prompt: str, msg_uuid: str, output_file: str = None) -> str:
+    def generate_image(self, prompt: str, msg_uuid: str, output_file: str | None = None) -> str:
         """Generate an image from a prompt.
 
         Subclasses must override this to implement their specific API call.
@@ -184,7 +184,7 @@ class ImageGeneratorHandler(Handler):
         )
         return result
 
-    def _download_image(self, url: str, path: str, headers: dict = None, timeout: int = 120, verify: bool = True, proxies: dict = None, auth = None, allow_redirects: bool = True) -> str:
+    def _download_image(self, url: str, path: str, headers: dict | None = None, timeout: int = 120, verify: bool = True, proxies: dict | None = None, auth = None, allow_redirects: bool = True) -> str:
         """Download an image from a URL to a local file path.
 
         Thread-safe - called from background threads.
@@ -196,8 +196,8 @@ class ImageGeneratorHandler(Handler):
             headers: Optional HTTP headers to include in the request
             timeout: Request timeout in seconds (default: 30)
             verify: Whether to verify SSL certificates (default: True)
-            proxies: Optional proxy configuration dict
-            auth: Optional authentication (tuple or requests.auth object)
+            proxies: Optional proxy configuration (httpx2 proxy string)
+            auth: Optional authentication (httpx2.BasicAuth object or tuple)
             allow_redirects: Whether to follow redirects (default: True)
 
         Returns:
@@ -206,17 +206,17 @@ class ImageGeneratorHandler(Handler):
         Raises:
             RuntimeError: If the request fails or the response is not an image
         """
-        import requests
-        from PIL import Image
+        import httpx2
+        from pillow_rs import Image
         try:
-            response = requests.get(
+            response = httpx2.get(
                 url,
                 headers=headers,
                 timeout=timeout,
                 verify=verify,
-                proxies=proxies,
+                proxy=proxies,
                 auth=auth,
-                allow_redirects=allow_redirects,
+                follow_redirects=allow_redirects,
             )
             response.raise_for_status()
 
@@ -230,9 +230,9 @@ class ImageGeneratorHandler(Handler):
                     img = img.convert("RGBA")
                 img.save(path, "PNG")
             return path
-        except requests.Timeout as e:
+        except httpx2.TimeoutException as e:
             raise RuntimeError("Timed out while downloading the generated image.") from e
-        except requests.RequestException as e:
+        except httpx2.RequestError as e:
             status = getattr(getattr(e, "response", None), "status_code", None)
             detail = f" (HTTP {status})" if status else ""
             raise RuntimeError(
@@ -277,8 +277,8 @@ class ImageGeneratorHandler(Handler):
 
     def get_tools(self) -> list:
         """Return the list of tools exposed by this handler.
-        
-        Default implementation provides a 'generate_image' tool that 
+
+        Default implementation provides a 'generate_image' tool that
         accepts a prompt parameter.
         """
         return [Tool(

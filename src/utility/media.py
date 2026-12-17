@@ -81,8 +81,8 @@ def save_api_attachment(data: str, filename: str = "attachment", remote: bool = 
         mime_type = header[5:].split(";", 1)[0]
         raw = base64.b64decode(encoded, validate=True)
     elif remote and urlparse(data).scheme in ("http", "https"):
-        import requests
-        response = requests.get(data, timeout=60)
+        import httpx2
+        response = httpx2.get(data, timeout=60)
         response.raise_for_status()
         raw = response.content
         mime_type = response.headers.get("Content-Type", "").split(";", 1)[0]
@@ -144,8 +144,8 @@ def video_frame_content(file_path: str, max_frames: int = 16) -> list:
 
 def encode_image_base64(file_path):
     if file_path.startswith("http"):
-        import requests 
-        response = requests.get(file_path)
+        import httpx2 
+        response = httpx2.get(file_path)
         file_path = "/tmp/" + file_path.split("/")[-1]
         with open(file_path, "wb") as f:
             f.write(response.content)

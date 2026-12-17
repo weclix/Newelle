@@ -37,18 +37,17 @@ class SearXNGHandler(WebSearchHandler):
         return text, urls
 
     def extract_links_from_html(self,response):
-        from bs4 import BeautifulSoup
         from urllib.parse import urljoin
-        soup = BeautifulSoup(response, 'html.parser')
-        links = soup.find_all('a', {'class': 'url_header'})
+        import scrape_rs
+        soup = scrape_rs.Soup(response)
+        links = soup.find_all('a.url_header')
         return [(urljoin(self.get_setting("endpoint"), link.get('href')), link.text) for link in links]
 
-
     def get_links(self, query):
-        import requests 
+        import httpx2
         lang = self.get_setting("lang")
         try:
-            r = requests.get(self.get_setting("endpoint") + "/search", params={'q': query, 'language': lang, 'format': 'json'})
+            r = httpx2.get(self.get_setting("endpoint") + "/search", params={'q': query, 'language': lang, 'format': 'json'})
             r.raise_for_status()
             results = r.json()
             res = []
@@ -56,7 +55,7 @@ class SearXNGHandler(WebSearchHandler):
                 res.append((result["url"], result["title"]))
             return res
         except Exception as e:
-            raise e 
+            raise e
 
     def scrape_searxng_results(
         self,
@@ -73,7 +72,7 @@ class SearXNGHandler(WebSearchHandler):
             for successfully processed articles. Returns empty list on failure.
         """
         from urllib.parse import urlencode
-        import requests
+        import httpx2
 
         searxng_instance = self.get_setting("endpoint")
         lang = self.get_setting("lang")
@@ -109,10 +108,10 @@ class SearXNGHandler(WebSearchHandler):
         print(f"Request URL: {search_url}?{urlencode(params)}")
 
         try:
-            response = requests.get(search_url, params=params, headers=HEADERS, timeout=3)
+            response = httpx2.get(search_url, params=params, headers=HEADERS, timeout=3, follow_redirects=True)
             response.raise_for_status() # Raise an exception for bad status codes (4xx or 5xx)
             print(f"SearXNG request successful (Status: {response.status_code})")
-        except requests.exceptions.RequestException as e:
+        except httpx2.RequestError as e:
             print(f"Error fetching search results from {searxng_instance}: {e}")
             return []
         except Exception as e:

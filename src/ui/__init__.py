@@ -2,7 +2,7 @@ import base64
 from io import BytesIO
 
 from gi.repository import Gtk, Gdk, GdkPixbuf, GLib
-import requests
+import httpx2
 
 
 _IMAGE_REQUEST_HEADERS = {
@@ -60,7 +60,7 @@ def _pixbuf_from_image_data(data, content_type=""):
             raise ValueError("Could not render the SVG image")
         return pixbuf
 
-    from PIL import Image
+    from pillow_rs import Image
 
     with Image.open(BytesIO(data)) as image:
         image.seek(0)
@@ -104,14 +104,14 @@ def load_image_with_callback(url, callback, error_callback=None):
     """ 
     def _load_image():
         try:
-            with requests.get(
+            response = httpx2.get(
                 url,
                 headers=_IMAGE_REQUEST_HEADERS,
                 timeout=(5, 20),
-            ) as response:
-                response.raise_for_status()
-                image_data = response.content
-                content_type = response.headers.get("Content-Type", "")
+            )
+            response.raise_for_status()
+            image_data = response.content
+            content_type = response.headers.get("Content-Type", "")
 
             loaded_image = _LoadedImage(
                 _pixbuf_from_image_data(image_data, content_type)

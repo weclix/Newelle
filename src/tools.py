@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any
 from collections.abc import Callable
 import gettext
 import inspect
@@ -16,13 +16,13 @@ CALL_TOOL = "call_tool"
 
 class InteractionOption:
     def __init__(self, title:str, callback) -> None:
-        self.title = title 
-        self.callback = callback 
+        self.title = title
+        self.callback = callback
 
 class ToolResult:
     """
     Result returned by a tool execution.
-    
+
     Attributes:
         output (Any): The textual/data output to be returned to the LLM (and displayed in Console).
         widget (Any): Optional GTK Widget to be displayed in the chat UI.
@@ -34,7 +34,7 @@ class ToolResult:
     is_cancelled: bool = False
     requires_interaction: bool = False
     interaction_options : list
-    display_text : str | None 
+    display_text : str | None
     context_messages: list[str]
     output_semaphore : threading.Semaphore
 
@@ -49,7 +49,7 @@ class ToolResult:
         stop_generation: bool = False,
         cancel_callback: Callable[[], None] | None = None,
     ) -> None:
-        self.output = output 
+        self.output = output
         self.widget = widget
         self.display_text = display_text
         self.context_messages = list(context_messages or [])
@@ -82,7 +82,7 @@ class ToolResult:
 
     def set_widget(self, widget):
         self.widget = widget
-    
+
     def set_output(self, output):
         self.output = output
         try:
@@ -90,7 +90,7 @@ class ToolResult:
         except ValueError:
             # Semaphore already released
             pass
-    
+
     def set_display_text(self, text:str|None):
         self.display_text = text
 
@@ -106,15 +106,15 @@ class ToolResult:
 
 class Command:
     """Represents a slash command that can be executed from the chat input."""
-    
+
     def __init__(
         self,
         name: str,
         description: str,
         func: Callable,
-        icon_name: str = None,
-        schema: dict[str, Any] = None,
-        restore_func: Callable = None,
+        icon_name: str | None = None,
+        schema: dict[str, Any] | None = None,
+        restore_func: Callable | None = None,
     ):
         self.name = name
         self.description = description
@@ -142,11 +142,11 @@ class Command:
                 param_type = "array"
             elif param.annotation == dict:
                 param_type = "object"
-            
+
             params[name] = {"type": param_type}
             if param.default == inspect.Parameter.empty:
                 required.append(name)
-        
+
         return {
             "type": "object",
             "properties": params,
@@ -169,7 +169,7 @@ class Command:
         return func_to_call(**kwargs)
 
 class Tool:
-    def __init__(self, name: str, description: str, func: Callable, schema: dict[str, Any] | Callable[[], dict[str, Any]] = None, run_on_main_thread: bool = False, title: str = None, prompt_editable: bool = True, restore_func: Callable = None, default_on: bool = True, tools_group: str = None, icon_name: str = None, default_lazy_load: bool = False):
+    def __init__(self, name: str, description: str, func: Callable, schema: dict[str, Any] | Callable[[], dict[str, Any]] | None = None, run_on_main_thread: bool = False, title: str | None = None, prompt_editable: bool = True, restore_func: Callable | None = None, default_on: bool = True, tools_group: str | None = None, icon_name: str | None = None, default_lazy_load: bool = False):
         self.name = name
         self.description = description
         self.func = func
@@ -227,11 +227,11 @@ class Tool:
                 param_type = "array"
             elif param.annotation == dict:
                 param_type = "object"
-            
+
             params[name] = {"type": param_type}
             if param.default == inspect.Parameter.empty:
                 required.append(name)
-        
+
         return {
             "type": "object",
             "properties": params,
@@ -252,11 +252,11 @@ class ToolRegistry:
 
     def register_tool(self, tool: Tool):
         self._tools[tool.name] = tool
-    
+
     def remove_tool(self, tool_name):
         del self._tools[tool_name]
 
-    def get_tool(self, name: str) -> Optional[Tool]:
+    def get_tool(self, name: str) -> Tool | None:
         return self._tools.get(name)
 
     def get_all_tools(self) -> list[Tool]:
@@ -267,7 +267,7 @@ class ToolRegistry:
         if not tool:
             raise ValueError(f"Tool '{name}' not found")
         return tool.execute(**normalize_tool_arguments(arguments))
-    
+
     def get_tool_schema(self, tool_name: str) -> str:
         """Return the full JSON schema definition for a single tool.
 
@@ -291,8 +291,8 @@ class ToolRegistry:
     def is_lazy_tool(
         self,
         tool_name: str,
-        tools_settings: dict = None,
-        expanded_tools: set = None,
+        tools_settings: dict | None = None,
+        expanded_tools: set | None = None,
     ) -> bool:
         """Whether a tool should be emitted in compact (parameter-less) form.
 
@@ -325,7 +325,7 @@ class ToolRegistry:
         tool_name: str,
         tools_settings: dict,
         expanded_tools: set,
-    ) -> Optional[ToolResult]:
+    ) -> ToolResult | None:
         """Intercept a direct call to a not-yet-discovered lazy tool.
 
         Returns a ``ToolResult`` carrying the tool's full schema and an
@@ -362,7 +362,7 @@ class ToolRegistry:
         result.set_output(message)
         return result
 
-    def get_tools_prompt(self, enabled_tools_dict: dict[str, bool] = None, tools_settings: dict = None, expanded_tools: set = None) -> str:
+    def get_tools_prompt(self, enabled_tools_dict: dict[str, bool] | None = None, tools_settings: dict | None = None, expanded_tools: set | None = None) -> str:
         """
         Generates the system prompt instructions for using the available tools.
 
@@ -380,13 +380,13 @@ class ToolRegistry:
                                 fetched via ``tool_search``. These are always emitted with
                                 their full parameters for legacy text-mode discovery.
         """
-        
+
         available_tools = []
         for tool_name, tool_obj in self._tools.items():
             is_enabled = tool_obj.default_on
             if enabled_tools_dict is not None:
                 is_enabled = enabled_tools_dict.get(tool_name, tool_obj.default_on)
-            
+
             if is_enabled:
                 tool_def = None
                 if tools_settings and tool_name in tools_settings and tools_settings[tool_name].get("custom_prompt"):
@@ -414,7 +414,7 @@ class ToolRegistry:
                             "parameters": tool_obj.schema,
                         }
                 available_tools.append(tool_def)
-        
+
         if not available_tools:
             return ""
 
@@ -612,28 +612,29 @@ class NativeToolScope:
 
     @staticmethod
     def _validate_arguments(schema: dict, arguments: dict):
-        from jsonschema.validators import Draft202012Validator, validator_for
-        from referencing import Registry
+        import jsonschema_rs
 
         for field in ("msg_uuid", "tool_uuid", "chat_id"):
             if field in arguments:
                 raise ValueError(f"arguments.{field} is managed by Newelle")
-        validator = validator_for(schema, default=Draft202012Validator)
-        # Only resolve references supplied by the tool schema itself.
-        error = next(validator(schema, registry=Registry()).iter_errors(arguments), None)
+        # jsonschema_rs resolves refs supplied by the tool schema itself;
+        # no external registry is needed.
+        error = next(jsonschema_rs.iter_errors(schema, arguments), None)
         if error is not None:
-            path = "arguments" + error.json_path[1:]
+            path = "arguments" + "".join(
+                f"[{p!r}]" if isinstance(p, int) else f".{p}" for p in error.instance_path
+            )
             raise ValueError(f"{path}: {error.message}")
 
 
-def tool(name: str, description: str, run_on_main_thread: bool = False, title: str = None, prompt_editable: bool = True, restore_func: Callable = None, default_on: bool = True, tools_group: str = None, icon_name: str = None):
+def tool(name: str, description: str, run_on_main_thread: bool = False, title: str | None = None, prompt_editable: bool = True, restore_func: Callable | None = None, default_on: bool = True, tools_group: str | None = None, icon_name: str | None = None):
     """Decorator to register a function as a tool."""
     def decorator(func):
         t = Tool(name, description, func, run_on_main_thread=run_on_main_thread, title=title, prompt_editable=prompt_editable, restore_func=restore_func, default_on=default_on, tools_group=tools_group, icon_name=icon_name)
         return t
     return decorator
 
-def create_io_tool(name: str, description: str, func: Callable, title: str = None, create_separate_process=False, default_on: bool = True, tools_group: str = None, icon_name: str = None, default_lazy_load: bool = False) -> Tool:
+def create_io_tool(name: str, description: str, func: Callable, title: str | None = None, create_separate_process=False, default_on: bool = True, tools_group: str | None = None, icon_name: str | None = None, default_lazy_load: bool = False) -> Tool:
     def wrapper(**kwargs):
         result = ToolResult()
         def th():

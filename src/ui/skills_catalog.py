@@ -12,8 +12,13 @@ from collections import OrderedDict
 from pathlib import PurePosixPath
 from urllib.parse import quote, unquote, urlparse
 
-import requests
+import httpx2
 from gi.repository import Adw, GLib, Gtk
+
+# Shared HTTP client for SkillsMP / GitHub requests. httpx2.Response is not a
+# context manager, so streaming downloads use Client.stream() instead of the
+# `with requests.get(...) as response` style.
+_HTTP_CLIENT = httpx2.Client(timeout=(5, 30), follow_redirects=True)
 
 from ..utility.system import open_website
 from ..utility.download_manager import (
@@ -158,7 +163,7 @@ def validate_search_response(payload):
 def _read_json_response(response, max_bytes=MAX_RESPONSE_BYTES):
     chunks = []
     size = 0
-    for chunk in response.iter_content(64 * 1024):
+    for chunk in response.iter_bytes(64 * 1024):
         if not chunk:
             continue
         size += len(chunk)
@@ -177,7 +182,7 @@ def search_skills(
     sort_by="stars",
     api_key=None,
     limit=SEARCH_PAGE_SIZE,
-    session=requests,
+    session=None,
 ):
     """Fetch one SkillsMP page. This is called only after explicit user input."""
     query = _required_string(query.strip(), "query", 200)
@@ -194,7 +199,9 @@ def search_skills(
     api_url = os.environ.get("NEWELLE_SKILLSMP_API_URL", SKILLSMP_API_URL)
     _https_url(api_url, "SkillsMP API URL")
 
-    with session.get(
+    client = session or _HTTP_CLIENT
+    with client.stream(
+        "GET",
         api_url,
         params={
             "q": query,
@@ -204,7 +211,6 @@ def search_skills(
         },
         headers=headers,
         timeout=(5, 20),
-        stream=True,
     ) as response:
         payload = _read_json_response(response)
         if response.status_code >= 400:
@@ -240,11 +246,12 @@ def parse_github_tree_url(url):
 
 
 def _github_api_json(url, session):
-    with session.get(
+    client = session or _HTTP_CLIENT
+    with client.stream(
+        "GET",
         url,
         headers={**REQUEST_HEADERS, "Accept": "application/vnd.github+json"},
         timeout=(5, 20),
-        stream=True,
     ) as response:
         payload = _read_json_response(response)
         if response.status_code >= 400:
@@ -255,7 +262,7 @@ def _github_api_json(url, session):
         return payload
 
 
-def download_github_skill(github_url, target_dir, session=requests, task=None):
+def download_github_skill(github_url, target_dir, session=None, task=None):
     """Download one GitHub directory with strict traversal and size limits."""
     task = task or current_download_task()
     owner, repository, ref, root_path = parse_github_tree_url(github_url)
@@ -334,15 +341,16 @@ def download_github_skill(github_url, target_dir, session=requests, task=None):
                     reset_progress=False,
                     cancellable=True,
                 )
-            with session.get(
+            client = session or _HTTP_CLIENT
+            with client.stream(
+                "GET",
                 download_url,
                 headers=REQUEST_HEADERS,
                 timeout=(5, 30),
-                stream=True,
             ) as response:
                 response.raise_for_status()
                 with open(destination, "wb") as output:
-                    for chunk in response.iter_content(64 * 1024):
+                    for chunk in response.iter_bytes(64 * 1024):
                         if not chunk:
                             continue
                         if task is not None:
@@ -645,7 +653,7 @@ class SkillsCatalogView(Gtk.Box):
             try:
                 result = search_skills(query, page, sort_by, self.api_key, limit)
                 error = None
-            except (SkillsCatalogError, requests.RequestException, OSError) as exc:
+            except (SkillsCatalogError, httpx2.RequestError, OSError) as exc:
                 result = None
                 error = str(exc)
             GLib.idle_add(self._finish_search, result, error, page, generation)
@@ -911,7 +919,7 @@ class SkillsCatalogView(Gtk.Box):
                             raise SkillsCatalogError("The downloaded SKILL.md is invalid")
             except DownloadCancelled:
                 error = _("Installation cancelled")
-            except (SkillsCatalogError, requests.RequestException, OSError) as exc:
+            except (SkillsCatalogError, httpx2.RequestError, OSError) as exc:
                 error = str(exc)
             GLib.idle_add(
                 self._finish_install,

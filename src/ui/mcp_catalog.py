@@ -19,8 +19,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
-import requests
+import httpx2
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk
+
+# Shared HTTP client for catalog downloads. httpx2.Response is not a context
+# manager, so streaming downloads use Client.stream() instead of requests' `with
+# requests.get(...) as response` style.
+_HTTP_CLIENT = httpx2.Client(timeout=(5, 30), follow_redirects=False)
 
 from ..utility.download_manager import (
     DownloadCancelled,
@@ -159,13 +164,13 @@ def _download_extension(url, task=None):
     current_url = url
     for _redirect in range(4):
         _validate_https_url(current_url, "extension URL")
-        with requests.get(
+        client = _HTTP_CLIENT
+        with client.stream(
+            "GET",
             current_url,
-            stream=True,
             timeout=(5, 30),
-            allow_redirects=False,
         ) as response:
-            if response.is_redirect or response.is_permanent_redirect:
+            if response.is_redirect:
                 location = response.headers.get("location")
                 if not location:
                     raise ExtensionCatalogError("The extension download redirected without a target")
@@ -177,7 +182,7 @@ def _download_extension(url, task=None):
                 raise ExtensionCatalogError("The extension file is larger than 2 MB")
             chunks = []
             size = 0
-            for chunk in response.iter_content(64 * 1024):
+            for chunk in response.iter_bytes(64 * 1024):
                 if not chunk:
                     continue
                 if task is not None:
@@ -876,9 +881,9 @@ def fetch_remote_catalog(url):
     _validate_https_url(url, "catalog URL")
     chunks = []
     size = 0
-    with requests.get(url, stream=True, timeout=(5, 15)) as response:
+    with _HTTP_CLIENT.stream("GET", url, timeout=(5, 15), follow_redirects=True) as response:
         response.raise_for_status()
-        for chunk in response.iter_content(16 * 1024):
+        for chunk in response.iter_bytes(16 * 1024):
             if not chunk:
                 continue
             size += len(chunk)
@@ -939,41 +944,36 @@ def _validate_logo_target(target):
 def _download_logo(url):
     """Download and decode a catalog logo after validating every redirect."""
     current_url = url
-    response = None
     chunks = []
     size = 0
     for _redirect in range(4):
         _validate_logo_target(current_url)
-        response = requests.get(
+        with _HTTP_CLIENT.stream(
+            "GET",
             current_url,
             headers=_IMAGE_REQUEST_HEADERS,
-            stream=True,
             timeout=(5, 15),
-            allow_redirects=False,
-        )
-        if response.is_redirect or response.is_permanent_redirect:
-            location = response.headers.get("location")
-            response.close()
-            if not location:
+        ) as response:
+            if response.is_redirect:
+                location = response.headers.get("location")
+                if not location:
+                    return None
+                current_url = urljoin(current_url, location)
+                continue
+            response.raise_for_status()
+            content_type = response.headers.get("content-type", "")
+            if content_type and not content_type.lower().startswith("image/"):
                 return None
-            current_url = urljoin(current_url, location)
-            continue
-        break
+            for chunk in response.iter_bytes(8 * 1024):
+                if not chunk:
+                    continue
+                size += len(chunk)
+                if size > MAX_LOGO_BYTES:
+                    return None
+                chunks.append(chunk)
+            break
     else:
         return None
-
-    with response:
-        response.raise_for_status()
-        content_type = response.headers.get("content-type", "")
-        if content_type and not content_type.lower().startswith("image/"):
-            return None
-        for chunk in response.iter_content(8 * 1024):
-            if not chunk:
-                continue
-            size += len(chunk)
-            if size > MAX_LOGO_BYTES:
-                return None
-            chunks.append(chunk)
 
     pixbuf = _pixbuf_from_image_data(b"".join(chunks), content_type)
     width = max(pixbuf.get_width(), 1)
@@ -1000,7 +1000,7 @@ def _load_logo(url, callback):
             CatalogValidationError,
             OSError,
             ValueError,
-            requests.RequestException,
+            httpx2.RequestError,
             GLib.Error,
         ):
             pass
@@ -1281,7 +1281,7 @@ class ConnectApplicationView(Gtk.Box):
                     )
                 _save_cached_catalog(self.cache_path, catalog)
                 GLib.idle_add(self._finish_catalog_refresh, catalog, None, show_error)
-            except (CatalogValidationError, OSError, requests.RequestException) as exc:
+            except (CatalogValidationError, OSError, httpx2.RequestError) as exc:
                 GLib.idle_add(self._finish_catalog_refresh, None, str(exc), show_error)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -1719,7 +1719,7 @@ class ConnectApplicationView(Gtk.Box):
                 error = _("Download cancelled")
             except (
                 ExtensionCatalogError,
-                requests.RequestException,
+                httpx2.RequestError,
                 OSError,
                 ValueError,
             ) as exc:

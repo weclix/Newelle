@@ -5,7 +5,6 @@ import subprocess
 import threading
 import time
 from datetime import datetime
-from typing import Optional
 
 from .memory_handler import MemoryHandler
 from .memory_store import (
@@ -84,15 +83,15 @@ class LongTermMemoryHandler(MemoryHandler):
         self.root = os.path.join(os.path.abspath(os.path.join(self.path, os.pardir)), "long_term_memory")
         self.store = MemoryStore(self.root)
         self.indexes = MemoryIndexManager(self.store, os.path.join(self.root, "index"))
-        self.llm: Optional[LLMHandler] = None
-        self.embedding: Optional[EmbeddingHandler] = None
-        self.rag: Optional[RAGHandler] = None
+        self.llm: LLMHandler | None = None
+        self.embedding: EmbeddingHandler | None = None
+        self.rag: RAGHandler | None = None
         self._extracting: set[str] = set()
         self._extract_lock = threading.Lock()
         self._listeners = []
 
     # Setup
-    def set_handlers(self, llm: LLMHandler, embedding: EmbeddingHandler, rag: Optional[RAGHandler] = None):
+    def set_handlers(self, llm: LLMHandler, embedding: EmbeddingHandler, rag: RAGHandler | None = None):
         self.llm = llm
         self.embedding = embedding
         self.rag = rag

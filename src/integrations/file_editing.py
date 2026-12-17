@@ -4,7 +4,6 @@ import os
 import re
 import threading
 from gettext import gettext as _
-from typing import Optional
 from gi.repository import GLib
 from ..extensions import NewelleExtension
 from ..tools import Tool, ToolResult, InteractionOption
@@ -203,40 +202,40 @@ class FileEditingIntegration(NewelleExtension):
                 self.ui_controller.new_editor_tab(path)
             return _open_any
 
-    def _read_file_content(self, absolute_path: str, offset: int = 0, limit: Optional[int] = None,
+    def _read_file_content(self, absolute_path: str, offset: int = 0, limit: int | None = None,
                            preserve_trailing_newline: bool = False) -> tuple[str, str, bool]:
         """
         Read file content and return (content, error_message, success).
-        
+
         Args:
             absolute_path: Absolute path to the file
             offset: 0-based line number to start reading from
             limit: Maximum number of lines to read
             preserve_trailing_newline: Keep the exact content for file edits
-            
+
         Returns:
             Tuple of (content_or_error, display_info, success)
         """
         # Validate path is absolute
         if not os.path.isabs(absolute_path):
             return "", f"Error: Path must be absolute. Relative paths are not supported: {absolute_path}", False
-        
+
         # Check if file exists
         if not os.path.exists(absolute_path):
             return "", f"Error: File does not exist: {absolute_path}", False
-        
+
         # Check if it's a file (not a directory)
         if not os.path.isfile(absolute_path):
             return "", f"Error: Path is not a file: {absolute_path}", False
-        
+
         # Check if file is readable
         if not os.access(absolute_path, os.R_OK):
             return "", f"Error: Permission denied reading file: {absolute_path}", False
-        
+
         try:
             # Get file stats
             file_size = os.path.getsize(absolute_path)
-            
+
             # For binary files, limit size more strictly
             # Detect if binary by reading first chunk
             with open(absolute_path, 'rb') as f:
@@ -244,37 +243,37 @@ class FileEditingIntegration(NewelleExtension):
                 # Check for null bytes (common in binary files)
                 if b'\x00' in chunk:
                     return "", f"Error: Binary file detected (contains null bytes): {absolute_path}", False
-            
+
             # Read the file as text
             with open(absolute_path, 'r', encoding='utf-8', errors='replace') as f:
                 lines = f.readlines()
-            
+
             total_lines = len(lines)
-            
+
             # Handle offset
             if offset < 0:
                 offset = 0
             if offset >= total_lines and (total_lines > 0 or offset > 0):
                 return "", f"Error: Offset ({offset}) exceeds total line count ({total_lines})", False
-            
+
             # Slice lines based on offset and limit
             start_idx = offset
             end_idx = total_lines if limit is None else min(offset + limit, total_lines)
             selected_lines = lines[start_idx:end_idx]
-            
+
             # Join lines back into content
             content = ''.join(selected_lines)
-            
+
             # Remove trailing newline if present for cleaner display
             if not preserve_trailing_newline and content.endswith('\n'):
                 content = content[:-1]
-            
+
             # Build display info
             lines_info = f"lines {offset + 1}-{end_idx} of {total_lines}" if limit else f"{total_lines} lines"
             info = f"File: {absolute_path} ({file_size} bytes, {lines_info})"
-            
+
             return content, info, True
-            
+
         except UnicodeDecodeError:
             return "", f"Error: File appears to be binary (cannot decode as UTF-8): {absolute_path}", False
         except Exception as e:
@@ -312,34 +311,34 @@ class FileEditingIntegration(NewelleExtension):
         result.set_output(output)
         result.set_widget(widget)
         return result
-    
+
     def read_file_restore(self, tool_uuid: str, absolute_path: str, offset: int = 0, limit: int = 10000):
         """
         Restore the read_file widget from chat history.
-        
+
         Args:
             tool_uuid: UUID of the tool call
             absolute_path: Path that was read
             offset: Offset that was used
             limit: Limit that was used
-            
+
         Returns:
             ToolResult with restored widget
         """
         result = ToolResult()
-        
+
         # Read the file again to get content
         content, info, success = self._read_file_content(absolute_path, offset, limit)
-        
+
         if not success:
             result.set_output(info)
             return result
-        
+
         # Recreate the widget
         max_display_lines = 500
         if limit and limit > 0:
             max_display_lines = min(limit, max_display_lines)
-        
+
         widget = ReadFileWidget(
             file_path=absolute_path,
             content=content,
@@ -347,7 +346,7 @@ class FileEditingIntegration(NewelleExtension):
             max_content_lines=max_display_lines,
             open_in_editor_callback=self._get_open_in_editor_callback(absolute_path)
         )
-        
+
         # Set output
         max_output_chars = 10000
         if len(content) > max_output_chars:
@@ -355,7 +354,7 @@ class FileEditingIntegration(NewelleExtension):
             output = f"{info}\n\n{truncated_content}\n\n... (content truncated)"
         else:
             output = f"{info}\n\n{content}"
-        
+
         result.set_output(output)
         result.set_widget(widget)
 
@@ -675,7 +674,7 @@ class FileEditingIntegration(NewelleExtension):
         except Exception:
             return False
 
-    def glob(self, pattern: str, path: Optional[str] = None):
+    def glob(self, pattern: str, path: str | None = None):
         """Search for files matching a glob pattern, with permission checking."""
         search_dir = os.path.expanduser(path) if path else self._workspace_path()
         return self._check_and_execute(
@@ -683,7 +682,7 @@ class FileEditingIntegration(NewelleExtension):
             lambda: self._glob_impl(pattern, path),
         )
 
-    def _glob_impl(self, pattern: str, path: Optional[str] = None):
+    def _glob_impl(self, pattern: str, path: str | None = None):
         if not pattern or not pattern.strip():
             result = ToolResult()
             result.set_output("Error: Pattern cannot be empty or whitespace-only")
@@ -809,7 +808,7 @@ class FileEditingIntegration(NewelleExtension):
         threading.Thread(target=_run_search_thread, daemon=True).start()
         return result
 
-    def glob_restore(self, tool_uuid: str, pattern: str, path: Optional[str] = None):
+    def glob_restore(self, tool_uuid: str, pattern: str, path: str | None = None):
         """
         Restore the glob widget from chat history.
 
@@ -840,7 +839,7 @@ class FileEditingIntegration(NewelleExtension):
             lambda error: f"Glob: '{pattern}' in {search_dir} - Error: {error}",
         )
 
-    def _should_ignore(self, entry_name: str, ignore_patterns: Optional[list[str]]) -> bool:
+    def _should_ignore(self, entry_name: str, ignore_patterns: list[str] | None) -> bool:
         """Check if an entry matches any of the ignore patterns."""
         if not ignore_patterns:
             return False
@@ -849,14 +848,14 @@ class FileEditingIntegration(NewelleExtension):
                 return True
         return False
 
-    def list_directory(self, path: str, ignore: Optional[list[str]] = None):
+    def list_directory(self, path: str, ignore: list[str] | None = None):
         """List directory contents with permission checking."""
         return self._check_and_execute(
             path, "read",
             lambda: self._list_directory_impl(path, ignore),
         )
 
-    def _list_directory_impl(self, path: str, ignore: Optional[list[str]] = None):
+    def _list_directory_impl(self, path: str, ignore: list[str] | None = None):
         result = ToolResult()
 
         if not os.path.isabs(path):
@@ -909,7 +908,7 @@ class FileEditingIntegration(NewelleExtension):
 
         return result
 
-    def list_directory_restore(self, tool_uuid: str, path: str, ignore: Optional[list[str]] = None):
+    def list_directory_restore(self, tool_uuid: str, path: str, ignore: list[str] | None = None):
         """
         Restore the list_directory widget from chat history.
 
@@ -980,9 +979,9 @@ class FileEditingIntegration(NewelleExtension):
     def grep_search(
         self,
         pattern: str,
-        path: Optional[str] = None,
-        glob: Optional[str] = None,
-        limit: Optional[int] = None
+        path: str | None = None,
+        glob: str | None = None,
+        limit: int | None = None
     ):
         """Search for a regex pattern in file contents, with permission checking."""
         search_path = path if path else self._workspace_path()
@@ -994,9 +993,9 @@ class FileEditingIntegration(NewelleExtension):
     def _grep_search_impl(
         self,
         pattern: str,
-        path: Optional[str] = None,
-        glob: Optional[str] = None,
-        limit: Optional[int] = None
+        path: str | None = None,
+        glob: str | None = None,
+        limit: int | None = None
     ):
         result = ToolResult()
 
@@ -1076,9 +1075,9 @@ class FileEditingIntegration(NewelleExtension):
         self,
         tool_uuid: str,
         pattern: str,
-        path: Optional[str] = None,
-        glob: Optional[str] = None,
-        limit: Optional[int] = None
+        path: str | None = None,
+        glob: str | None = None,
+        limit: int | None = None
     ):
         """
         Restore the grep_search widget from chat history.

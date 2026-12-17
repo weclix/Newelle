@@ -6,10 +6,10 @@ import json
 import threading
 
 DIVERGENCE_PROMPT = """
-- You can get the current worldline divergence number using 
+- You can get the current worldline divergence number using
 
 ```divergence
-current 
+current
 ```
 
 """
@@ -26,7 +26,7 @@ class DivergenceExtension(NewelleExtension):
         ]
 
     def provides_both_widget_and_answer(self, codeblock: str, lang: str) -> bool:
-        return True 
+        return True
 
     def get_gtk_widget(self, codeblock: str, lang: str, msg_uuid=None) -> Gtk.Widget | None:
         webview = WebKit.WebView()
@@ -36,15 +36,14 @@ class DivergenceExtension(NewelleExtension):
         return webview
 
     def get_answer(self, codeblock: str, lang: str) -> str | None:
-        import requests
-        content = requests.get(f"{self.API_BASE}/divergence")
+        import httpx2
+        content = httpx2.get(f"{self.API_BASE}/divergence")
         j = content.json()
         result = j["divergence"]
         return result
 
     def fetch_divergence(self) -> str:
         """Fetch the current worldline divergence number."""
-        import requests
         result = ToolResult()
         result.set_widget(self.get_gtk_widget("", ""))
         def th():
@@ -53,7 +52,7 @@ class DivergenceExtension(NewelleExtension):
         t.start()
         return result
 
-    def fetch_divergence_news(self, page: int = 1, per_page: int = 10, min_impact: float = None, max_impact: float = None) -> str:
+    def fetch_divergence_news(self, page: int = 1, per_page: int = 10, min_impact: float | None = None, max_impact: float | None = None) -> str:
         """Fetch news articles from the Divergence Meter API.
 
         Args:
@@ -65,7 +64,7 @@ class DivergenceExtension(NewelleExtension):
         Returns:
             JSON string with articles, pagination and filters
         """
-        import requests
+        import httpx2
         params = {
             "page": page,
             "per_page": per_page,
@@ -75,7 +74,7 @@ class DivergenceExtension(NewelleExtension):
         if max_impact is not None:
             params["max_impact"] = max_impact
 
-        content = requests.get(f"{self.API_BASE}/news", params=params)
+        content = httpx2.get(f"{self.API_BASE}/news", params=params)
         j = content.json()
         return json.dumps(j, indent=2)
 

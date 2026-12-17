@@ -1,9 +1,8 @@
-import re
-import os
 import json
+import os
+import re
 import shlex
 from enum import Enum
-from typing import Optional
 
 
 class CommandAction(Enum):
@@ -34,7 +33,7 @@ class RiskLevel(Enum):
     MODERATE = "moderate"
     DANGEROUS = "dangerous"
     CRITICAL = "critical"
-    
+
     @property
     def value_priority(self) -> int:
         priorities = {
@@ -258,7 +257,7 @@ class CommandPermissionManager:
         action = CommandAction(default)
         return self._adjust_for_path(action, "No matching rule, using default", working_dir, command)
 
-    def _check_custom_rules(self, command: str) -> tuple[Optional[CommandAction], str]:
+    def _check_custom_rules(self, command: str) -> tuple[CommandAction | None, str]:
         rules = self._load_permission_rules()
         for rule in rules:
             if not isinstance(rule, dict):
@@ -283,13 +282,13 @@ class CommandPermissionManager:
                     return action, f"Matched custom rule (literal): {pattern}"
         return None, ""
 
-    def _check_builtin_risk(self, command: str) -> tuple[Optional[CommandAction], str]:
+    def _check_builtin_risk(self, command: str) -> tuple[CommandAction | None, str]:
         lines = command.split("\n")
-        
+
         highest_risk = None
         highest_action = None
         matched_line = None
-        
+
         for line in lines:
             line = line.strip()
             if not line:
@@ -303,7 +302,7 @@ class CommandPermissionManager:
                             matched_line = line
                 except re.error:
                     continue
-        
+
         if highest_action == CommandAction.ALLOW and not self._is_safe_simple_command(command):
             return CommandAction.ASK, "Command uses shell syntax or options that are not safe to auto-run"
 
@@ -531,7 +530,7 @@ class CommandPermissionManager:
     def get_risk_level_for_command(self, command: str) -> RiskLevel:
         lines = command.split("\n")
         highest_risk = None
-        
+
         for line in lines:
             line = line.strip()
             if not line:
@@ -543,5 +542,5 @@ class CommandPermissionManager:
                             highest_risk = risk_level
                 except re.error:
                     continue
-        
+
         return highest_risk if highest_risk else RiskLevel.MODERATE

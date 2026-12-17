@@ -15,26 +15,25 @@ requires-python = ">=3.14"
 # must come from the system package manager. They cannot be installed by pip.
 dependencies = [
   # GTK draw callbacks (usage charts, context ring) pass a cairo.Context,
-  # which PyGObject can only convert when pycairo is installed.
-  "pycairo",
+  # which PyGObject can only convert when a Cairo binding (cairocffi) is installed.
+  "cairocffi",
   "anthropic",
-  "requests",
+  "openai",
+  "mcp",
   "numpy",
-  "Pillow",
-  "matplotlib",
+  "pillow-rs",
+  "matplotlib-rs",
   "pylatexenc",
   "pyaudio",
-  "tiktoken",
-  "tldextract",
-  "newspaper4k",
-  "newspaper4k[nlp]",
-  "beautifulsoup4",
-  "markdownify",
-  "mcp",
+  "toktok-rs",
+  "tldextract-rs",
+  "trafilatura",
+  "fast-scrape",
+  "markdownify-rs",
   # Native tool wrappers validate call_tool arguments against tool schemas.
   # It is also pulled in by mcp, but tools.py imports it directly.
-  "jsonschema",
-  "httpx",
+  "jsonschema-rs",
+  "httpx2",
   "faiss-cpu",
   "pysilero-vad"
 ]

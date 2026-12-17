@@ -1,7 +1,7 @@
 import re
 import json
 from dataclasses import dataclass, field
-from typing import Optional, Any
+from typing import Any
 
 @dataclass
 class MessageChunk:
@@ -11,7 +11,7 @@ class MessageChunk:
     tool_name: str = '' # Only used for tool_call
     tool_args: dict = field(default_factory=dict) # Only used for tool_call
     tool_id: str = '' # Only used for native tool calls
-    subchunks: Optional[list['MessageChunk']] = field(default_factory=list)
+    subchunks: list['MessageChunk'] | None = field(default_factory=list)
 
     def __str__(self):
         if self.type == "codeblock":
@@ -46,8 +46,8 @@ _CODEBLOCK_PATTERN = re.compile(r'```(\w*)\s*\n(.*?)(?:\n\s*```|\Z)', re.DOTALL)
 _DISPLAY_LATEX_PATTERN = re.compile(r'(\$\$(.+?)\$\$)|(\\\[(.+?)\\\])', re.DOTALL)
 
 _INLINE_LATEX_PATTERN = re.compile(
-    r'(?<![\$\\])\$(?!\$)(.+?)(?<![\$\\])\$(?!\$)|' 
-    r'\\\((.+?)\\\)'                              
+    r'(?<![\$\\])\$(?!\$)(.+?)(?<![\$\\])\$(?!\$)|'
+    r'\\\((.+?)\\\)'
 )
 
 _SINGLE_DOLLAR_PATTERN = re.compile(r'(?<![\$\\])\$(?!\$)')
@@ -125,7 +125,7 @@ def extract_tables(text: str) -> list[MessageChunk]:
                     chunks.append(MessageChunk(type="table", text=potential_table_block))
                     last_line_processed = j
                     i = j
-                    continue 
+                    continue
 
         i += 1
 
@@ -265,7 +265,7 @@ def replace_inline_latex(text: str, replace) -> str:
 def process_inline_elements(text: str, allow_latex: bool) -> list[MessageChunk]:
     chunks = []
     if not allow_latex:
-        if text: 
+        if text:
             chunks.append(MessageChunk(type="text", text=text))
         return chunks
 
@@ -300,11 +300,11 @@ def process_text_segment_no_think(text: str, allow_latex: bool) -> list[MessageC
         return []
 
     final_chunks = []
-    table_and_text_parts = extract_tables(text) 
+    table_and_text_parts = extract_tables(text)
 
     for chunk in table_and_text_parts:
         if chunk.type == "table":
-            final_chunks.append(chunk) 
+            final_chunks.append(chunk)
         elif chunk.type == "text":
             divider_parts = extract_dividers(chunk.text)
             for dc in divider_parts:
@@ -330,7 +330,7 @@ def process_text_segment(text: str, allow_latex: bool) -> list[MessageChunk]:
             flat_chunks.extend(processed_pre_chunks)
 
         think_content = m.group(1).strip()
-        if think_content: 
+        if think_content:
             flat_chunks.append(MessageChunk(type="thinking", text=think_content))
         last_index = end
 
@@ -367,9 +367,9 @@ def normalize_tool_arguments(arguments: Any) -> dict:
     return {}
 
 
-def parse_potential_tool_json(text: str) -> Optional[dict]:
+def parse_potential_tool_json(text: str) -> dict | None:
     """
-    Attempts to parse text as a JSON tool call. 
+    Attempts to parse text as a JSON tool call.
     Returns the dict if it's a valid JSON object containing 'name' or 'tool'.
     """
     try:
@@ -389,16 +389,16 @@ def find_tool_calls(text: str) -> list[MessageChunk]:
     """
     chunks = []
     last_end = 0
-    
+
     for match in _TOOL_START_PATTERN.finditer(text):
         start_index = match.start()
-        
+
         if start_index < last_end:
             continue
-        
+
         if start_index > last_end:
             chunks.append(MessageChunk(type="text", text=text[last_end:start_index]))
-            
+
         stack = 0
         found = False
         for i in range(start_index, len(text)):
@@ -415,7 +415,7 @@ def find_tool_calls(text: str) -> list[MessageChunk]:
                         tool_args = normalize_tool_arguments(
                             tool_obj.get("arguments", tool_obj.get("arguements", tool_obj.get("parameters", {})))
                         )
-                        
+
                         chunks.append(MessageChunk(
                             type="tool_call",
                             text=candidate,
@@ -426,7 +426,7 @@ def find_tool_calls(text: str) -> list[MessageChunk]:
                         last_end = i + 1
                         found = True
                         break
-        
+
         if not found and stack > 0:
             candidate = text[start_index:] + "}" * stack
             tool_obj = parse_potential_tool_json(candidate)
@@ -435,7 +435,7 @@ def find_tool_calls(text: str) -> list[MessageChunk]:
                 tool_args = normalize_tool_arguments(
                     tool_obj.get("arguments", tool_obj.get("arguements", tool_obj.get("parameters", {})))
                 )
-                
+
                 chunks.append(MessageChunk(
                     type="tool_call",
                     text=candidate,
@@ -448,7 +448,7 @@ def find_tool_calls(text: str) -> list[MessageChunk]:
 
     if last_end < len(text):
         chunks.append(MessageChunk(type="text", text=text[last_end:]))
-        
+
     return chunks
 
 # ============================================================
@@ -461,25 +461,25 @@ def get_message_chunks(message: str, allow_latex: bool = True) -> list[MessageCh
     Priority: Thinking Blocks OR CodeBlocks (by order of appearance) -> Naked Tools -> Markdown/Latex.
     """
     flat_chunks = []
-    
+
     # We will iterate through the message looking for the next "Major" chunk
     # Major chunks are: CodeBlocks, ThinkingBlocks.
     # While iterating, we process the text BETWEEN major chunks using standard text processing.
-    
+
     pos = 0
     length = len(message)
-    
+
     while pos < length:
         # Search for next CodeBlock starting at or after pos
         code_match = _CODEBLOCK_PATTERN.search(message, pos)
-        
+
         # Search for next ThinkBlock starting at or after pos
         think_match = _THINK_PATTERN.search(message, pos)
-        
+
         # Determine which comes first
         next_match = None
         match_type = None # "code" or "think"
-        
+
         if code_match and think_match:
             if code_match.start() < think_match.start():
                 next_match = code_match
@@ -493,14 +493,14 @@ def get_message_chunks(message: str, allow_latex: bool = True) -> list[MessageCh
         elif think_match:
             next_match = think_match
             match_type = "think"
-            
+
         if next_match:
             start, end = next_match.span()
-            
+
             # Process text BEFORE the match
             if start > pos:
                 pre_text = message[pos:start]
-                
+
                 # Check for "naked" tool calls in pre_text
                 naked_tool_chunks = find_tool_calls(pre_text)
                 for chunk in naked_tool_chunks:
@@ -508,17 +508,17 @@ def get_message_chunks(message: str, allow_latex: bool = True) -> list[MessageCh
                         flat_chunks.append(chunk)
                     else:
                         flat_chunks.extend(process_text_segment(chunk.text, allow_latex))
-            
+
             # Process the MATCH content
             if match_type == "think":
                 think_content = next_match.group(1).strip()
                 # User Requirement: Everything inside thinking should not be chunked.
                 flat_chunks.append(MessageChunk(type="thinking", text=think_content))
-                
+
             elif match_type == "code":
                 lang = next_match.group(1).strip() if next_match.group(1) else ""
                 code_content = next_match.group(2)
-                
+
                 # Check if this code block is actually a tool call
                 tool_obj = parse_potential_tool_json(code_content)
                 if tool_obj:
@@ -535,7 +535,7 @@ def get_message_chunks(message: str, allow_latex: bool = True) -> list[MessageCh
                     ))
                 else:
                     flat_chunks.append(MessageChunk(type="codeblock", text=code_content, lang=lang))
-            
+
             pos = end
         else:
             # No more matches, process remainder
@@ -566,7 +566,7 @@ def _group_inline_chunks(flat_chunks: list[MessageChunk]) -> list[MessageChunk]:
              merged_flat_chunks[-1].text += "\n"
          else:
              merged_flat_chunks.append(chunk)
-             
+
     merged_flat_chunks = [c for c in merged_flat_chunks if c.type != "text" or c.text != ""]
 
     def _finalize_sequence():
@@ -593,7 +593,7 @@ def _group_inline_chunks(flat_chunks: list[MessageChunk]) -> list[MessageChunk]:
                 if lines[0]:
                     current_inline_sequence.append(MessageChunk(type="text", text=lines[0]))
                 _finalize_sequence()
-                
+
                 # Intermediate segments: accumulate newlines and prepend to next non-empty text
                 accumulated_newlines = ""
                 for line in lines[1:-1]:
@@ -603,7 +603,7 @@ def _group_inline_chunks(flat_chunks: list[MessageChunk]) -> list[MessageChunk]:
                         # Non-empty line: prepend accumulated newlines
                         grouped_chunks.append(MessageChunk(type="text", text=accumulated_newlines + line))
                         accumulated_newlines = ""
-                
+
                 # Last segment starts a new sequence
                 if lines[-1]:
                     current_inline_sequence.append(MessageChunk(type="text", text=accumulated_newlines + lines[-1]))

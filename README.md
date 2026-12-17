@@ -48,14 +48,14 @@ on the host instead of inside Flatpak.
 
 - Python 3.14 or newer
 - From your distribution: GTK 4, libadwaita, GtkSourceView 5, VTE (GTK 4), WebKitGTK 6.0, librsvg,
-  PyGObject and pycairo, including their GObject Introspection typelibs. pip cannot install these.
+  PyGObject and cairocffi, including their GObject Introspection typelibs. pip cannot install these.
 - Build tools: `glib-compile-resources`, `glib-compile-schemas` (glib2) and `msgfmt` (gettext)
 - Optional: GStreamer for screen recording, gtk4-layer-shell for Voice Mode positioning on Wayland
 
 On Arch Linux:
 
 ```sh
-sudo pacman -S python python-gobject python-cairo gtk4 libadwaita gtksourceview5 vte4 \
+sudo pacman -S python python-gobject python-cairocffi gtk4 libadwaita gtksourceview5 vte4 \
     webkitgtk-6.0 librsvg glib2 gettext portaudio
 ```
 
@@ -81,7 +81,7 @@ cd scripts
 makepkg -si
 ```
 
-`newspaper4k` (website reading) is not in the official repositories; install it from the AUR or with pip.
+`trafilatura` (website reading) is not in the official repositories; install it from the AUR or with pip.
 
 ### Build packages only
 

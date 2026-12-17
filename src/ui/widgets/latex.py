@@ -13,8 +13,10 @@ from gi.repository import Gtk, GLib, Gdk
 # Matplotlib parsers. Queued work is cancelled when its widget is unmapped, so
 # switching chats does not leave a long list of irrelevant equations behind.
 _RENDER_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="latex-render")
-# Matplotlib and NumPy add ~100 ms to startup; load them with the first equation.
-_MATHTEXT_PARSER = None
+# matplotlib-rs provides matplotlib.mathtext reimplemented on a Rust font backend.
+# We rasterize through FigureCanvasAgg and crop to the glyph bounding box because
+# its MathTextParser("agg") rasterizer is incomplete (draw_glyph_to_bitmap missing).
+# matplotlib-rs and NumPy add ~100 ms to startup; load them with the first equation.
 _RENDER_LOCK = threading.Lock()
 
 # Keep rendered pixels, not GTK objects, in the cache. This lets repeated
@@ -79,9 +81,45 @@ def _cache_render(key, rendered: _RenderedLatex) -> None:
         _RENDER_CACHE_BYTES -= evicted.byte_size
 
 
+def _render_alpha_mask(latex: str, size: int, scale: int) -> "np.ndarray":
+    """Rasterize one math expression to a tightly-cropped alpha mask.
+
+    matplotlib-rs ships a Rust font backend whose MathTextParser("agg")
+    rasterizer is incomplete, so we lay the expression out on a transparent
+    FigureCanvasAgg, rasterize the full canvas, then crop the alpha channel to
+    the glyph bounding box (equivalent to matplotlib's tightly-clipped image).
+    """
+    import numpy as np
+    import matplotlib_rs as mpl
+    from matplotlib_rs.figure import Figure
+    from matplotlib_rs.backends.backend_agg import FigureCanvasAgg
+
+    mpl.use("Agg")
+    dpi = 100 * scale
+    # Size the canvas well beyond the equation so wide/tall expressions are not
+    # clipped before we crop to the glyph bounding box.
+    est_width, est_height = _estimate_dimensions(latex, size)
+    fig = Figure(figsize=((est_width * 2 + 8) / 100.0, (est_height * 4 + 8) / 100.0))
+    canvas = FigureCanvasAgg(fig)
+    fig.set_dpi(dpi)
+    fig.patch.set_alpha(0)
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.axis("off")
+    ax.text(0.5, 0.5, f"${latex}$", fontsize=size, ha="center", va="center", color="black")
+    canvas.draw()
+    rgba = np.asarray(canvas.buffer_rgba())
+    alpha = rgba[..., 3]
+    rows = np.any(alpha > 0, axis=1)
+    cols = np.any(alpha > 0, axis=0)
+    if not rows.any() or not cols.any():
+        raise ValueError("LaTeX render produced an empty image")
+    rmin, rmax = np.where(rows)[0][[0, -1]]
+    cmin, cmax = np.where(cols)[0][[0, -1]]
+    return np.asarray(alpha[rmin:rmax + 1, cmin:cmax + 1], dtype=np.uint8)
+
+
 def _render_latex(key) -> _RenderedLatex:
     """Render one equation to an RGBA buffer, suitable for a Gdk texture."""
-    global _MATHTEXT_PARSER
     with _RENDER_LOCK:
         cached = _RENDER_CACHE.get(key)
         if cached is not None:
@@ -89,17 +127,8 @@ def _render_latex(key) -> _RenderedLatex:
             return cached
 
         import numpy as np
-        from matplotlib.font_manager import FontProperties
-        if _MATHTEXT_PARSER is None:
-            from matplotlib.mathtext import MathTextParser
-            _MATHTEXT_PARSER = MathTextParser("agg")
-
         latex, size, rgba, scale = key
-        dpi = 100 * scale
-        parsed = _MATHTEXT_PARSER.parse(
-            f"${latex}$", dpi=dpi, prop=FontProperties(size=size)
-        )
-        alpha = np.asarray(parsed.image, dtype=np.uint8)
+        alpha = _render_alpha_mask(latex, size, scale)
         pixel_height, pixel_width = alpha.shape
         if pixel_width <= 0 or pixel_height <= 0:
             raise ValueError("LaTeX render produced an empty image")

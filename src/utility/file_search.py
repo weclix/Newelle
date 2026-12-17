@@ -11,7 +11,6 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Optional
 from re import Pattern
 
 GLOB_RESULT_LIMIT = 1000
@@ -38,7 +37,7 @@ _IGNORED_DIRECTORIES = frozenset(
 
 
 @cache
-def _ripgrep_command() -> Optional[tuple[str, ...]]:
+def _ripgrep_command() -> tuple[str, ...] | None:
     executable = shutil.which("rg")
     if executable is not None:
         return (executable,)
@@ -202,10 +201,10 @@ def _list_files_ripgrep(
     root: str,
     include_hidden: bool,
     skipped: frozenset[str],
-    cancel: Optional[threading.Event],
-    deadline: Optional[float],
+    cancel: threading.Event | None,
+    deadline: float | None,
     consume: Callable[[str], bool],
-) -> Optional[bool]:
+) -> bool | None:
     """Stream the files below *root* through ripgrep (honouring .gitignore).
 
     Returns ``None`` when ripgrep cannot be used, ``False`` when the search
@@ -347,8 +346,8 @@ def glob_search(
     search_dir: str,
     pattern: str,
     limit: int = GLOB_RESULT_LIMIT,
-    timeout: Optional[float] = GLOB_TIME_LIMIT,
-    cancel: Optional[threading.Event] = None,
+    timeout: float | None = GLOB_TIME_LIMIT,
+    cancel: threading.Event | None = None,
 ) -> GlobSearchResult:
     """Find files and directories matching *pattern* below *search_dir*.
 
@@ -473,7 +472,7 @@ def _search_file(
     file_path: str,
     regex: Pattern[str],
     glob_patterns: tuple[str, ...],
-    limit: Optional[int],
+    limit: int | None,
 ) -> list[tuple[str, int, str]]:
     if glob_patterns and not any(
         fnmatch.fnmatch(os.path.basename(file_path), pattern)
@@ -516,8 +515,8 @@ def _grep_with_ripgrep(
     search_path: str,
     regex: Pattern[str],
     glob_patterns: tuple[str, ...],
-    limit: Optional[int],
-) -> Optional[list[tuple[str, int, str]]]:
+    limit: int | None,
+) -> list[tuple[str, int, str]] | None:
     """Use ripgrep when available, returning ``None`` when it cannot be used."""
     command_prefix = _ripgrep_command()
     if (
@@ -607,7 +606,7 @@ def grep_files(
     search_path: str,
     regex: Pattern[str],
     glob_patterns: list[str],
-    limit: Optional[int] = None,
+    limit: int | None = None,
     use_ripgrep: bool = True,
 ) -> list[tuple[str, int, str]]:
     """Search text files efficiently while preserving traversal ordering.

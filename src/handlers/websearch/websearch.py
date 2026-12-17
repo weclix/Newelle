@@ -18,17 +18,17 @@ class WebSearchHandler(Handler):
             title=title or None,
             source_type="Web",
         )
-    
+
     @abstractmethod
-    def query(self, keywords: str, max_results: int = None) -> tuple[str, list]:
+    def query(self, keywords: str, max_results: int | None = None) -> tuple[str, list]:
         """Return the result for a query and the sources
 
         Args:
-            keywords: the query 
+            keywords: the query
             max_results: the max number of results to return
 
         Returns:
-            - str: the text to send to the LLM 
+            - str: the text to send to the LLM
             - list: the list of sources (URL)
         """
         return "", []
@@ -100,12 +100,12 @@ class WebSearchHandler(Handler):
 
 
     @abstractmethod
-    def query_streaming(self,keywords: str, add_website: Callable, max_results: int = None) -> tuple[str, list]:
+    def query_streaming(self,keywords: str, add_website: Callable, max_results: int | None = None) -> tuple[str, list]:
         """Return the result for a query in streaming mode
 
         Args:
-            keywords: the query 
-            add_website: the function to add a website, takes (title, link, favicon_path) 
+            keywords: the query
+            add_website: the function to add a website, takes (title, link, favicon_path)
             max_results: the max number of results to return
 
         Returns:
