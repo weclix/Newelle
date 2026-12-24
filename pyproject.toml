@@ -10,12 +10,8 @@ readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["COPYING"]
 requires-python = ">=3.14"
-# GTK4, libadwaita, GtkSourceView 5, VTE (GTK4), WebKitGTK 6.0, GStreamer,
-# librsvg and gtk4-layer-shell, plus their GObject Introspection typelibs,
-# must come from the system package manager. They cannot be installed by pip.
+
 dependencies = [
-  # GTK draw callbacks (usage charts, context ring) pass a cairo.Context,
-  # which PyGObject can only convert when a Cairo binding (cairocffi) is installed.
   "cairocffi",
   "anthropic",
   "openai",
@@ -30,12 +26,16 @@ dependencies = [
   "trafilatura",
   "fast-scrape",
   "markdownify-rs",
-  # Native tool wrappers validate call_tool arguments against tool schemas.
-  # It is also pulled in by mcp, but tools.py imports it directly.
   "jsonschema-rs",
   "httpx2",
   "faiss-cpu",
-  "pysilero-vad"
+  "pysilero-vad",
+  "llama-index",
+  "llama-index-core",
+  "llama-index-readers-file",
+  "llama-index-retrievers-bm25",
+  "llama-index-vector-stores-faiss",
+  "docx2txt"
 ]
 
 [project.urls]

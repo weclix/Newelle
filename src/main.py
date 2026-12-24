@@ -1,6 +1,4 @@
 import sys
-import os
-import signal
 from gettext import gettext as _
 import threading
 import gi
@@ -11,7 +9,7 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('GtkSource', '5')
 gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, Gio, Gdk, GLib
-# from .ui_controller import HeadlessController 
+# from .ui_controller import HeadlessController
 from .ui.settings import Settings
 from .window import MainWindow
 from .ui.shortcuts import Shortcuts
@@ -212,7 +210,7 @@ class MyApp(Adw.Application):
           background-color: alpha(@accent_bg_color, 0.15);
           border-radius: 6px;
         }
-        
+
         .navigation-sidebar row.chat-row-selected:hover {
           background-color: alpha(@accent_bg_color, 0.25);
         }
@@ -340,7 +338,7 @@ class MyApp(Adw.Application):
         '''
         css_provider = Gtk.CssProvider()
         css_provider.load_from_data(css, -1)
-        display = Gdk.Display.get_default() 
+        display = Gdk.Display.get_default()
         if display is not None:
             Gtk.StyleContext.add_provider_for_display(
                 display,
@@ -385,7 +383,7 @@ class MyApp(Adw.Application):
         action = Gio.SimpleAction.new("import_chats", None)
         action.connect('activate', self.import_chats_action)
         self.add_action(action)
-    
+
     def create_action(self, name, callback, shortcuts=None):
         action = Gio.SimpleAction.new(name, None)
         action.connect("activate", callback)
@@ -541,18 +539,18 @@ class MyApp(Adw.Application):
     #     self.dependencies_window = None
     #     return False
 
-    def settings_action(self, *a): 
+    def settings_action(self, *a):
         settings = Settings(self, self.win.controller)
         settings.present()
         settings.connect("close-request", self.close_settings)
         self.settingswindow = settings
 
-    def settings_action_paged(self, page=None, *a): 
+    def settings_action_paged(self, page=None, *a):
         settings = Settings(self, self.win.controller, False, page)
         settings.present()
         settings.connect("close-request", self.close_settings)
         self.settingswindow = settings
-    
+
     def close_settings(self, *a):
         settings_window = a[0]
         window = settings_window.controller.ui_controller.window
@@ -567,26 +565,26 @@ class MyApp(Adw.Application):
 
     # def interfaces_action(self, *a):
     #     self.settings_action_paged("Interfaces")
-    
+
     def export_current_chat_action(self, *a):
         """Export the current chat"""
         if self.win is not None:
             self.win.export_chat(export_all=False)
-    
+
     def export_all_chats_action(self, *a):
         """Export all chats"""
         if self.win is not None:
             self.win.export_chat(export_all=True)
-    
+
     def import_chats_action(self, *a):
         """Import chats from a file"""
         if self.win is not None:
             self.win.import_chat(None)
-    
+
     def stdout_monitor_action(self, *a):
         """Show the stdout monitor dialog"""
         self.win.show_stdout_monitor_dialog()
-    
+
     def close_window(self, window, *a):
         if not getattr(window, "ui_built", False):
             # UI construction is queued on the main loop. Do not destroy a
@@ -641,7 +639,7 @@ class MyApp(Adw.Application):
             dialog.connect("response", self.close_message, window)
             dialog.present()
             return True
-    
+
     def _close_main_window(self, window):
         window.save_workspace_tabs()
         window.remember_workspace_drafts()
@@ -690,7 +688,7 @@ class MyApp(Adw.Application):
                 shutdown_command_sessions()
             self._close_main_window(window)
             window.destroy()
-    
+
     def do_command_line(self, command_line):
         options = command_line.get_options_dict()
         launch_mode = requested_launch_mode(options)
@@ -706,7 +704,7 @@ class MyApp(Adw.Application):
             else:
                 command_line.printerr(f"Action '{action_name}' not found.\n")
                 return 1
-        
+
         self.activate()
         return 0
 
@@ -829,7 +827,7 @@ class MyApp(Adw.Application):
     def stop_chat(self, *a):
         if self.win is not None and not self.win.status:
             self.win.stop_chat()
-    
+
     def do_shutdown(self):
         from .utility.command_runner import shutdown_command_executions
         from .utility.command_sessions import shutdown_command_sessions
@@ -857,7 +855,7 @@ class MyApp(Adw.Application):
         zoom = max(100, self.win.settings.get_int("zoom") - 10)
         self.win.set_zoom(zoom)
         self.win.settings.set_int("zoom", zoom)
-    
+
     def save(self, *a):
         self.win.save()
     def pretty_print_chat(self, *a):

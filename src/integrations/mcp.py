@@ -471,8 +471,8 @@ class MCPIntegration(NewelleExtension):
             try:
                 if server_info.get("type") == "stdio":
                     tools = self.sync_get_tools_stdio(
-                        server_info["command"], 
-                        server_info.get("args") or [], 
+                        server_info["command"],
+                        server_info.get("args") or [],
                         server_info.get("env")
                     )
                 else:
@@ -649,7 +649,7 @@ class MCPIntegration(NewelleExtension):
         return tools
 
     def get_answer(self, codeblock: str, lang: str) -> str | None:
-        print(codeblock) 
+        print(codeblock)
         js = codeblock
         print(js)
         call = json.loads(js)
@@ -693,7 +693,7 @@ class MCPIntegration(NewelleExtension):
     def sync_get_tools(self, url, headers=None, client_id=None, server_info=None):
         """Synchronous wrapper to get available tools (HTTP)"""
         from mcp import ClientSession
-        
+
         if headers is None:
             headers = {}
         resolved_headers = self._build_headers(
@@ -702,7 +702,7 @@ class MCPIntegration(NewelleExtension):
             server_info
         )
         request_url = (self._get_mcp_url_for_request(server_info) or url) if server_info else url
-        
+
         async def _async_get_tools():
             async with _open_streamable_http(request_url, resolved_headers) as (read, write):
                 async with ClientSession(read, write) as session:
@@ -714,7 +714,7 @@ class MCPIntegration(NewelleExtension):
     def sync_call_tool(self, url, tool_name, arguments, headers=None, client_id=None, server_info=None):
         """Synchronous wrapper to call a tool"""
         from mcp import ClientSession
-        
+
         if headers is None:
             headers = {}
         resolved_headers = self._build_headers(
@@ -723,7 +723,7 @@ class MCPIntegration(NewelleExtension):
             server_info
         )
         request_url = (self._get_mcp_url_for_request(server_info) or url) if server_info else url
-        
+
         async def _async_call_tool():
             async with _open_streamable_http(request_url, resolved_headers) as (read, write):
                 async with ClientSession(read, write) as session:

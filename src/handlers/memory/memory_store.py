@@ -9,9 +9,7 @@ import sqlite3
 import threading
 import time
 import uuid
-
 from ..rag.rag_handler import RAGRecord
-
 KIND_FACT = "fact"
 KIND_CONVERSATION = "conversation"
 KINDS = (KIND_FACT, KIND_CONVERSATION)
