@@ -943,6 +943,9 @@ class MainWindow(WorkspaceWindow, Adw.ApplicationWindow):
     def update_toggles(self, *_):
         """Update the quick toggles"""
         reloads = self.controller.update_settings()
+        if ReloadType.WAKEWORD in reloads:
+            self.update_settings(reloads)
+            return
         # self.tts_enabled = self.controller.newelle_settings.tts_enabled  # 已剥离：TTS 组件
         self.rag_on = self.controller.newelle_settings.rag_on
         self.memory_on = self.controller.newelle_settings.memory_on

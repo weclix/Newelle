@@ -8,7 +8,42 @@ Newelle 是一个 Linux 桌面 AI 助手应用，使用 Python + GTK4 开发，�
 - **源码目录**：`src/`（打包为 `newelle` 包，`package_dir={"newelle": "src"}`）
 - **核心模块**：`controller.py`、`main.py`、`window.py`、`modes.py`、`skills.py`、`tools.py`、`extensions.py`、`ui_controller.py`
 
-## 当前变更记录（2026-12-10）
+## 当前变更记录（2026-12-24）
+
+### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 的 `dev` 分支至 `6fca4ab`
+
+`upstream/dev` 自上次合并点 `aa1ec7e` 新增 1 个提交 `6fca4ab`（Remove web search toggle）——移除 `websearch-on` 设置，网页搜索改由 `search` 工具自身的启用状态控制。
+
+源码改动：
+
+- `data/io.github.qwersyk.Newelle.gschema.xml`：删除 `websearch-on` 键
+- `src/constants.py`：`SETTINGS_GROUPS["websearch"]` 移除 `websearch-on`
+- `src/controller.py`：删除 `NewelleSettings.websearch_on` 及所有按 `websearch_on` 禁用 `search` 工具的逻辑；`get_variable("websearch_on")` 作为旧自定义提示变量别名映射到 `search`
+- `src/integrations/websearch.py`：命令改为 `search_command`（`search` 工具禁用时返回提示）；`postprocess_history` 仅在 `search` 启用时保留 search 代码块
+- `src/ui/widgets/message.py`：`search` 代码块渲染前检查 `controller.get_variable("search")`
+- `src/utility/replacehelper.py`：删除 `websearch_on`→`search` 的联动
+- `src/ui/settings.py`：Web Search 行去掉启用开关，仅保留提供商选择
+- `src/ui/widgets/chat_tab.py`：快捷开关把 `websearch-on` 换成 `wakeword-on`，改用 `Gio.Settings.bind` 绑定；`_update_toggles` 改调 `self.window.update_toggles()`
+- `src/window.py`：`update_toggles` 在 `ReloadType.WAKEWORD` 时转调 `update_settings(reloads)` 并返回
+
+冲突处理：
+
+| 文件 | 处理 |
+|------|------|
+| `src/handlers/interfaces/gui_api_handler.py`、`mcp_interface.py` | 保持删除（Interfaces 已剥离），`git rm` 解决修改/删除冲突 |
+| `src/ui/widgets/chat_tab.py` | 采用上游的 `wakeword-on` 替换 `websearch-on`；TTS 快捷开关保持剥离注释 |
+| `src/window.py` | 采用上游 `ReloadType.WAKEWORD` 分支；`self.tts_enabled` 赋值保持剥离注释 |
+
+验证结果：
+
+- ✅ `python3 -m compileall src` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ `uv.lock` 存在未提交改动（用户工作），未触碰
+- ✅ `.venv/bin/python` 导入 `constants`、`controller`、`window`、`main`、`ui.settings`、`ui.voice_mode`、`ui.widgets.chat_tab`、`ui.widgets.message`、`integrations.websearch`、`utility.replacehelper`、`tools`、`subagent_runtime` 全部成功
+- ✅ 无残留 `websearch-on` 引用（仅 `controller.get_variable` 的旧变量别名）
+- ❌ 未启动 GUI 实测
+
+## 变更记录（2026-12-10）
 
 ### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 的 `dev` 分支至 `899bdea`
 
