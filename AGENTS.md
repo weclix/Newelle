@@ -8,6 +8,69 @@ Newelle 是一个 Linux 桌面 AI 助手应用，使用 Python + GTK4 开发，�
 - **源码目录**：`src/`（打包为 `newelle` 包，`package_dir={"newelle": "src"}`）
 - **核心模块**：`controller.py`、`main.py`、`window.py`、`modes.py`、`tools.py`、`extensions.py`、`ui_controller.py`（原 `skills.py` 已随 skills 功能剥离删除）
 
+## 当前变更记录（2026-12-28，合并上游 dev：sqlite 聊天存储 + lorebooks）
+
+### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 的 `dev` 分支至 `0dd4647`
+
+合入上游 2 个提交：
+
+- `9cfbc82` Upgrade chat store to sqlite — 聊天历史从 `chats.pkl` 迁移为 SQLite（`chats.sqlite3`），支持旧 pickle 自动导入与备份恢复；profile 导出/导入附带技能文件（本地保持 skills 剥离，未启用）
+- `0dd4647` Add support for lorebooks — 新增本地 lorebooks（关键词匹配/固定条目/预算/深度、回合引用快照、`propose_lorebook_entry` 工具与人工审核、聊天与设置中的管理界面）
+
+#### 新增文件（3 个）
+
+| 文件 | 说明 |
+|------|------|
+| `src/utility/chat_store.py` | `ChatStore`：SQLite 增量保存、旧 `chats.pkl` 导入、轮转备份与损坏恢复 |
+| `src/lorebooks.py` | `Library`/`Book`/`Entry`/`LoreTurn` 与 `PROPOSE_LORE`、`REFERENCE_HEADER` |
+| `src/ui/lorebooks.py` | `LorebooksDialog`、`ChatLorebooks`、`proposal_tool` |
+
+#### 已修改的文件
+
+| 文件 | 变更内容 |
+|------|----------|
+| `src/controller.py` | `chats_path` 改为 `chats.sqlite3`，新增 `legacy_chats_path`/`chat_backups_dir`/`lorebooks`；`load_chats`/`save_chats` 改用 `ChatStore`（移除 `_ensure_chats_dict`/`_write_chats_file` 与 pickle 写入）；新增 `workspace_profile_snapshot`、`_lore_context`、`_trim_request`，`generate_response`/`run_llm_with_tools` 加入 lore 引用与审核上下文；`require_tool_update` 注册 `proposal_tool`；`export_profile`/`import_profile` 的技能文件逻辑按剥离模式注释保留（仍剥离 `skill_files` 字段） |
+| `src/workspaces.py` | `WorkspaceStorage.chat_store` |
+| `src/window.py` | 启动后调用 `show_chat_recovery_notice`；分支/复制聊天时复制 `lorebooks` 列表 |
+| `src/ui/workspaces.py` | 新增 `show_chat_recovery_notice`（备份/旧版导入/无备份提示与损坏文件路径） |
+| `src/ui/profile.py` | 采用上游导入/导出错误提示；技能文件导入/导出开关与参数按剥离模式注释 |
+| `src/ui/settings.py` | Memory 设置页加入 Lorebooks 入口（`LorebooksDialog`） |
+| `src/ui/widgets/chat_tab.py` | 快捷开关加入 Lorebooks 按钮；生成过程传递 `lore_turn`/`shared_lore`/`interactive`，记录 `LorebookDetails` 与审核来源 |
+| `src/ui/widgets/message.py` | `PROPOSE_LORE` 工具调用附带 `lore_origin` |
+| `src/ui/widgets/prompt_details.py` | 提示详情显示 Lorebooks 条目状态/原因/token |
+| `src/constants.py` | `SETTINGS_GROUPS["memory"]` 加入 `lorebooks`/`lorebook-depth`/`lorebook-budget` |
+| `data/io.github.qwersyk.Newelle.gschema.xml` | 新增 `lorebooks`、`lorebook-depth`（1-100，默认 4）、`lorebook-budget`（1-131072，默认 1024） |
+| `src/utility/profile_settings.py` | memory 组为旧 profile 补默认 lorebook 值，避免继承上一 profile 的书单 |
+| `src/utility/replacehelper.py` | `get_tools_json` 改为委托 `controller._get_tools_prompt_for_mode()` |
+| `src/utility/audio_input.py` | 注释文字由 pickle 改为 saved history |
+| `po/POTFILES` | 新增 `src/lorebooks.py`、`src/ui/lorebooks.py` |
+| `src/skills.py` | 合入上游新增的 `export_files`/`import_files`（文件仍在本地树中，但相关引用保持剥离） |
+
+#### 冲突处理
+
+| 文件 | 处理 |
+|------|------|
+| `src/meson.build` | 保持删除（meson 已剥离，`git rm`） |
+| `po/POTFILES` | 保留本地剥离后的条目列表，仅补入 `src/lorebooks.py`、`src/ui/lorebooks.py` |
+| `src/controller.py` | 保留本地剥离的 `SkillManager`/`extensionloader.add_tools`/Flatpak 分支；接入 `from .lorebooks import ...`、`chats.sqlite3`/`legacy_chats_path`/`lorebooks`/`chat_backups_dir` 与 `proposal_tool` 注册 |
+| `src/ui/settings.py` | 保留 `ExtensionPage`/`InterfacesPage` 剥离注释，加入 `from .lorebooks import LorebooksDialog` |
+| `src/ui/profile.py` | 保留 skills 剥离：注释技能文件开关与参数，保留上游 OSError/ValueError 提示 |
+
+#### 备注
+
+- 合并前本地暂存的 skills/扩展剥离改动已提交为 `6acc81b`（合并前置）
+- 仓库 `multi-pack-index` 引用了不存在的 pack，导致部分暂存 blob 不可读；已移除失效 MIDX 并重新 `git add` 重建缺失 blob（`git fsck` 无缺失对象）
+- 无新增 gresource 资源或 `setup.py` 变更（新模块由 `find_packages("src")` 自动打包）
+
+#### 验证结果
+
+- ✅ `python3 -m compileall -q src` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ `.venv/bin/python` 导入 `newelle.controller`、`newelle.lorebooks`、`newelle.ui.lorebooks`、`newelle.ui.profile`、`newelle.ui.settings`、`newelle.ui.workspaces`、`newelle.ui.widgets.chat_tab/message/prompt_details`、`newelle.utility.chat_store/profile_settings/replacehelper`、`newelle.window`、`newelle.workspaces`、`newelle.constants` 等全部成功
+- ✅ `ChatStore` 旧 pickle 迁移、快照保存与重新加载测试通过
+- ✅ `Library` lorebook 保存/加载/关键词匹配测试通过
+- ❌ 未启动 GUI 实测
+
 ## 当前变更记录（2026-12-25，skills 功能剥离）
 
 ### 变更主题：剥离 Agent Skills 功能

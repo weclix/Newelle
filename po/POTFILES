@@ -32,8 +32,10 @@ src/handlers/websearch/tavily.py
 src/handlers/websearch/duckduckgo_handler.py
 src/integrations/website_reader.py
 src/integrations/websearch.py
+src/lorebooks.py
 src/ui/profile.py
 src/ui/screenrecorder.py
+src/ui/lorebooks.py
 # src/ui/thread_editing.py
 src/ui/widgets/barchart.py
 src/ui/widgets/chat_tab.py
