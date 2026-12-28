@@ -16,6 +16,7 @@ DATA_DIR = Path(__file__).resolve().parent / '_data'
 SHARE_DIR = DATA_DIR / 'share'
 
 
+
 def setup_environment():
     """Expose the bundled schema, icons and translations to GLib and GTK.
 

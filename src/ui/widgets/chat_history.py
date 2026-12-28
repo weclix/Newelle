@@ -165,6 +165,15 @@ class ChatHistory(Gtk.Box):
     def focus_input(self):
         self.emit("focus-input")
 
+    def focus_history(self):
+        """Focus the most recent visible message in the chat history."""
+        row = self.chat_list_block.get_last_child()
+        while row is not None and not row.get_visible():
+            row = row.get_prev_sibling()
+        if row is not None:
+            row.set_focusable(True)
+            row.grab_focus()
+
     def set_generating(self, generating: bool):
         self.status = not generating
         self.update_button_text()
@@ -1581,7 +1590,12 @@ class ChatHistory(Gtk.Box):
         if idx is None or not 0 <= idx < len(self.chat):
             return
         end = idx + 1
-        while end < len(self.chat) and self.chat[end].get("User") == "Console":
+        # Tool images/context are stored as synthetic ToolContext user entries
+        # right after their Console result; leaving them behind would send
+        # orphaned user messages to the model.
+        while end < len(self.chat) and (
+            self.chat[end].get("User") == "Console" or self.chat[end].get("ToolContext")
+        ):
             end += 1
         count = end - idx
 

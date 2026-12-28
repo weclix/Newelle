@@ -8,6 +8,37 @@ Newelle 是一个 Linux 桌面 AI 助手应用，使用 Python + GTK4 开发，�
 - **源码目录**：`src/`（打包为 `newelle` 包，`package_dir={"newelle": "src"}`）
 - **核心模块**：`controller.py`、`main.py`、`window.py`、`modes.py`、`tools.py`、`extensions.py`、`ui_controller.py`（原 `skills.py` 已随 skills 功能剥离删除）
 
+## 当前变更记录（2026-12-28，合并上游 qwersyk/master）
+
+### 变更主题：合并 `qwersyk/Newelle` 的 `master` 分支至 `35040be`
+
+合入 11 个提交（其中源码相关 5 项）：
+
+- `5ee824a`/`35040be` Add Ctrl+Shift+H shortcut to focus chat history — `main.py` 新增 `focus_history` action（`<primary><shift>h`），`window.py`/`chat_tab.py`/`chat_history.py` 新增 `focus_history()`，快捷键窗口加入条目
+- `63f6580`/`3a87de4` Delete tool context entries together with the removed message — `ChatHistory` 删除消息时同时移除后续 `ToolContext` 用户条目
+- `4b252b9`/`8bef1b6` Set the Python gettext domain at launch — 上游改 `src/newelle.in`（`gettext.bindtextdomain`/`textdomain`）；本地该文件已删除，`src/__main__.py` 的 `setup_environment()` 本就设置了 Python gettext 域
+- `8af6681`/`f62b94c` Add Azerbaijani translation — 新增 `po/az.po`，`po/LINGUAS` 加入 `az`
+- `fd53557`/`5c89171` Revise French translations — 更新 `po/fr.po`
+
+#### 冲突处理
+
+| 文件 | 处理 |
+|------|------|
+| `src/__main__.py` | 上游 `src/newelle.in` 改动因重命名检测合并到此文件；本地版本已在 `setup_environment()` 设置 `gettext` 域，保留本地内容，`src/newelle.in` 保持删除 |
+
+#### 备注
+
+- 合并前 `upstream-qwersyk/master` 跟踪分支停在 `c4627a3`；已从 `ssh://git@ssh.github.com:443/qwersyk/Newelle.git` 重新拉取 `master` 后再合并
+- 其余提交（`8f41eee`、`3370f6b`、`899bdea` 等）已通过之前的 `upstream/dev` 合并进入本地历史
+
+#### 验证结果
+
+- ✅ `python3 -m compileall -q src`、`glib-compile-schemas --strict --dry-run data` 通过
+- ✅ `msgfmt --check` 校验 `po/az.po`、`po/fr.po` 通过
+- ✅ `.venv/bin/python` 导入 `newelle.main`、`newelle.ui.shortcuts`、`newelle.ui.widgets.chat_history/chat_tab`、`newelle.window`、`newelle.controller` 全部成功
+- ✅ `focus_history` 方法存在于 `main.py`/`window.py`/`ui/widgets/chat_tab.py`/`ui/widgets/chat_history.py`
+- ❌ 未启动 GUI 实测
+
 ## 当前变更记录（2026-12-28，合并上游 dev：sqlite 聊天存储 + lorebooks）
 
 ### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 的 `dev` 分支至 `0dd4647`
