@@ -184,7 +184,8 @@ class SettingsSearch:
         # Defer building less-used pages until an actual search, as navigation does.
         self.window.ensure_tools_page_initialized()
         self.window.ensure_permissions_page_initialized()
-        self.window.ensure_skills_page_initialized()
+        # 已剥离：skills 功能
+        # self.window.ensure_skills_page_initialized()
         self.window.SubagentsPage.ensure_initialized()
         self.window.ensure_mcp_page_initialized()
         pending = {

@@ -6,7 +6,9 @@ import os
 import subprocess
 import gettext
 from ...utility.system import open_website
-from ..widgets import TipsCarousel, SkillWidget, CompactionMarkerWidget
+from ..widgets import TipsCarousel, CompactionMarkerWidget
+# 已剥离：skills 功能
+# from ..widgets import SkillWidget
 from ...utility.strings import markwon_to_pango
 from ...ui.widgets import Message, MultilineEntry, ToolCallsGroupWidget
 from ...utility.message_chunk import get_message_chunks
@@ -265,10 +267,11 @@ class ChatHistory(Gtk.Box):
                 if (
                     entry.get("User")
                     in ("User", "Assistant", "Command", "File", "Folder")
-                    or (
-                        entry.get("User") == "Console"
-                        and entry.get("skill_name")
-                    )
+                    # 已剥离：skills 功能
+                    # or (
+                    #     entry.get("User") == "Console"
+                    #     and entry.get("skill_name")
+                    # )
                 ):
                     break
 
@@ -761,7 +764,8 @@ class ChatHistory(Gtk.Box):
     def build_placeholder(self):
         tips = [
             {"title": _("Ask about a website"), "subtitle": _("Write #https://website.com in chat to ask information about a website"), "on_click": lambda : self.send_bot_response(Gtk.Button(label="#https://github.com/qwersyk/Newelle\nWhat is Newelle?"))},
-            {"title": _("Check out our Extensions!"), "subtitle": _("We have a lot of extensions for different things. Check it out!"), "on_click": lambda: self.app.extension_action()},
+            # 已剥离：扩展功能
+            # {"title": _("Check out our Extensions!"), "subtitle": _("We have a lot of extensions for different things. Check it out!"), "on_click": lambda: self.app.extension_action()},
             {"title": _("Chat with documents!"), "subtitle": _("Add your documents to your documents folder and chat using the information contained in them!"), "on_click": lambda : self.app.settings_action_paged("Memory")},
             {"title": _("Surf the web!"), "subtitle": _("Enable web search to allow the LLM to surf the web and provide up to date answers"), "on_click": lambda : self.app.settings_action_paged("Memory")},
             {"title": _("Mini Window"), "subtitle": _("Ask questions on the fly using the mini window mode"), "on_click": lambda : open_website("https://github.com/qwersyk/Newelle/?tab=readme-ov-file#mini-window-mode")},
@@ -918,19 +922,20 @@ class ChatHistory(Gtk.Box):
             
         return None
 
-    def _add_skill_message(self, id_message):
-        """Display a skill activation as an Assistant message with SkillWidget."""
-        skill_name = self.chat[id_message].get("skill_name", "")
-        skill = None
-        if hasattr(self.controller, "skill_manager"):
-            skill = self.controller.skill_manager.skills.get(skill_name)
-        if skill is not None:
-            resource_count = len(self.controller.skill_manager._list_resources(skill.base_dir))
-            widget = SkillWidget(skill.name, skill.description, resource_count)
-        else:
-            widget = SkillWidget(skill_name, "", 0)
-        profile = self.chat[id_message].get("Profile", self.controller.newelle_settings.current_profile)
-        self.add_message("Assistant", widget, id_message=id_message, editable=True, profile_name=profile)
+    # 已剥离：skills 功能
+    # def _add_skill_message(self, id_message):
+    #     """Display a skill activation as an Assistant message with SkillWidget."""
+    #     skill_name = self.chat[id_message].get("skill_name", "")
+    #     skill = None
+    #     if hasattr(self.controller, "skill_manager"):
+    #         skill = self.controller.skill_manager.skills.get(skill_name)
+    #     if skill is not None:
+    #         resource_count = len(self.controller.skill_manager._list_resources(skill.base_dir))
+    #         widget = SkillWidget(skill.name, skill.description, resource_count)
+    #     else:
+    #         widget = SkillWidget(skill_name, "", 0)
+    #     profile = self.chat[id_message].get("Profile", self.controller.newelle_settings.current_profile)
+    #     self.add_message("Assistant", widget, id_message=id_message, editable=True, profile_name=profile)
 
     def _make_avatar(self, profile_name=None, size=36):
         """Build the assistant's profile avatar (profile picture, initials fallback)."""
@@ -1848,8 +1853,9 @@ class ChatHistory(Gtk.Box):
                 )
             elif self.chat[i]["User"] == "Assistant":
                 self.show_message(self.chat[i]["Message"], True, id_message=i)
-            elif self.chat[i]["User"] == "Console" and self.chat[i].get("skill_name"):
-                self._add_skill_message(i)
+            # 已剥离：skills 功能
+            # elif self.chat[i]["User"] == "Console" and self.chat[i].get("skill_name"):
+            #     self._add_skill_message(i)
             elif self.chat[i]["User"] == "Command":
                 text = self.chat[i]["Message"]
                 if text.startswith("/"):
@@ -1958,23 +1964,24 @@ class ChatHistory(Gtk.Box):
                 content_box = self.show_message(
                     self.chat[i]["Message"], True, id_message=i, return_widget=True
                 )
-            elif self.chat[i]["User"] == "Console" and self.chat[i].get("skill_name"):
-                skill_name = self.chat[i].get("skill_name", "")
-                skill = None
-                if hasattr(self.controller, "skill_manager"):
-                    skill = self.controller.skill_manager.skills.get(skill_name)
-                if skill is not None:
-                    resource_count = len(self.controller.skill_manager._list_resources(skill.base_dir))
-                    content_box = SkillWidget(skill.name, skill.description, resource_count)
-                else:
-                    content_box = SkillWidget(skill_name, "", 0)
-                profile = self.chat[i].get("Profile", self.controller.newelle_settings.current_profile)
-                wrapper_box = self._wrap_message_box("Assistant", content_box, i, editable=True, profile_name=profile)
-                new_messages_box_items.append(wrapper_box)
-                row = Gtk.ListBoxRow()
-                row.set_child(wrapper_box)
-                new_rows.append(row)
-                continue
+            # 已剥离：skills 功能
+            # elif self.chat[i]["User"] == "Console" and self.chat[i].get("skill_name"):
+            #     skill_name = self.chat[i].get("skill_name", "")
+            #     skill = None
+            #     if hasattr(self.controller, "skill_manager"):
+            #         skill = self.controller.skill_manager.skills.get(skill_name)
+            #     if skill is not None:
+            #         resource_count = len(self.controller.skill_manager._list_resources(skill.base_dir))
+            #         content_box = SkillWidget(skill.name, skill.description, resource_count)
+            #     else:
+            #         content_box = SkillWidget(skill_name, "", 0)
+            #     profile = self.chat[i].get("Profile", self.controller.newelle_settings.current_profile)
+            #     wrapper_box = self._wrap_message_box("Assistant", content_box, i, editable=True, profile_name=profile)
+            #     new_messages_box_items.append(wrapper_box)
+            #     row = Gtk.ListBoxRow()
+            #     row.set_child(wrapper_box)
+            #     new_rows.append(row)
+            #     continue
             elif self.chat[i]["User"] == "Command":
                 previous_count = len(self.messages_box)
                 self._load_message_range(i, i + 1)

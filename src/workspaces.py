@@ -208,10 +208,11 @@ class WorkspaceController:
         self.settings.set_string("path", path)
         self.newelle_settings.main_path = path
         self.workspace_path_notice = None
-        self.skill_manager.skills_dirs = self._build_skills_dirs()
-        self.skill_manager.discover()
-        self.skill_manager.activated_skills.clear()
-        self.skill_manager.set_mode_overrides(self.mode_manager.get_active_mode().get("skills", {}))
+        # 已剥离：skills 功能
+        # self.skill_manager.skills_dirs = self._build_skills_dirs()
+        # self.skill_manager.discover()
+        # self.skill_manager.activated_skills.clear()
+        # self.skill_manager.set_mode_overrides(self.mode_manager.get_active_mode().get("skills", {}))
         self.require_tool_update()
         self.save_chats()
 
@@ -372,10 +373,11 @@ class WorkspaceController:
         self.mode_manager.set_active_mode(mode)
         if not getattr(self.settings, "workspace_window", False):
             os.chdir(path)
-        self.skill_manager.skills_dirs = self._build_skills_dirs()
-        self.skill_manager.discover()
-        self.skill_manager.activated_skills.clear()
-        self.skill_manager.set_mode_overrides(self.mode_manager.get_active_mode().get("skills", {}))
+        # 已剥离：skills 功能
+        # self.skill_manager.skills_dirs = self._build_skills_dirs()
+        # self.skill_manager.discover()
+        # self.skill_manager.activated_skills.clear()
+        # self.skill_manager.set_mode_overrides(self.mode_manager.get_active_mode().get("skills", {}))
 
     @contextmanager
     def workspace_request(self, chat_id=None):

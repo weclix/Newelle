@@ -22,8 +22,8 @@ class DownloadKind(str, Enum):
     DEPENDENCY = "dependency"
     MODEL = "model"
     RUNTIME = "runtime"
-    EXTENSION = "extension"
-    SKILL = "skill"
+    # EXTENSION = "extension"  # 已剥离：扩展功能
+    # SKILL = "skill"  # 已剥离：skills 功能
     MCP = "mcp"
 
 

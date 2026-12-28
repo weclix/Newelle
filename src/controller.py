@@ -9,7 +9,8 @@ import re
 import copy
 
 from .tools import CALL_TOOL, Command, NativeToolScope, Tool, ToolRegistry, ToolResult
-from .skills import SkillManager
+# 已剥离：skills 功能
+# from .skills import SkillManager
 from .modes import ModeManager, DEFAULT_MODE_NAME
 from .workspaces import WorkspaceController, WorkspaceStorage, shared_workspace_property, workspace_request, workspace_storage
 from .subagents import SubagentManager
@@ -19,7 +20,8 @@ from .utility.audio_input import AudioInputManager
 from .utility.media import audio_history_text, audio_text, extract_audio, prepend_user_message_context
 from .utility.message_chunk import get_message_chunks, normalize_tool_arguments
 
-from .extensions import NewelleExtension
+# 已剥离：扩展功能
+# from .extensions import NewelleExtension
 from .handlers.llm import LLMHandler
 # 已剥离：TTS 组件
 # from .handlers.tts import TTSHandler
@@ -85,7 +87,7 @@ class ReloadType(Enum):
         RAG: Reload RAG 
         MEMORIES: Reload MEMORIES 
         EMBEDDINGS: Reload EMBEDDINGS 
-EXTENSIONS: Reload EXTENSIONS 
+        # EXTENSIONS: Reload EXTENSIONS  # 已剥离：扩展功能
         SECONDARY_LLM: Reload SECONDARY_LLM
         RELOAD_CHAT: Reload RELOAD_CHAT
     """
@@ -97,7 +99,7 @@ EXTENSIONS: Reload EXTENSIONS
     RAG = 5
     MEMORIES = 6
     EMBEDDINGS = 7
-    EXTENSIONS = 8
+    # EXTENSIONS = 8  # 已剥离：扩展功能
     SECONDARY_LLM = 9
     RELOAD_CHAT = 10
     RELOAD_CHAT_LIST = 11
@@ -122,11 +124,11 @@ class NewelleController(WorkspaceController):
         cache_dir: cache dir of the application 
         pip_path: Path for the runtime pip dependencies  
         models_dir: Path for the models 
-        extension_path: Path for the extensions 
-        extensions_cache: Path for the extensions cache 
-        filename: Chat object filename 
-        chat: current chat 
-        extensionloader: Extensionloader object 
+        # extension_path: Path for the extensions  # 已剥离：扩展功能
+        extensions_cache: Path for the integrations cache
+        filename: Chat object filename
+        chat: current chat
+        # extensionloader: Extensionloader object  # 已剥离：扩展功能 
     """
     chats = shared_workspace_property("chats")
     folders = shared_workspace_property("folders")
@@ -398,40 +400,47 @@ class NewelleController(WorkspaceController):
         """Init necessary variables for the UI and load models and handlers"""
         self.init_paths()
         self.check_path_integrity()
-        skills_dirs = self._build_skills_dirs()
-        self.skill_manager = SkillManager(skills_dirs, self.settings)
-        self.skill_manager.discover()
+        # 已剥离：skills 功能
+        # skills_dirs = self._build_skills_dirs()
+        # self.skill_manager = SkillManager(skills_dirs, self.settings)
+        # self.skill_manager.discover()
         self.load_integrations()
-        self.load_extensions()
+        # self.load_extensions()  # 已剥离：扩展功能
         # Modes: an overlay on top of the active profile that can override
         # prompts (enable/disable + text replacement) and force-enable/remove
-        # tools & skills. It must exist before loading prompts so the first
+        # tools. It must exist before loading prompts so the first
         # prompt build already reflects the active mode.
         self.mode_manager = ModeManager(self.settings)
-        # Merge any modes contributed by already-loaded extensions.
-        self.extensionloader.add_modes(self.mode_manager)
+        # 已剥离：扩展功能
+        # # Merge any modes contributed by already-loaded extensions.
+        # self.extensionloader.add_modes(self.mode_manager)
         self.subagent_manager = SubagentManager(
             self.settings,
-            extension_loader=self.extensionloader,
+            # 已剥离：扩展功能
+            # extension_loader=self.extensionloader,
             mode_manager=self.mode_manager,
         )
-        self.skill_manager.set_mode_overrides(self.mode_manager.get_active_mode()["skills"])
+        # 已剥离：skills 功能
+        # self.skill_manager.set_mode_overrides(self.mode_manager.get_active_mode()["skills"])
         self.newelle_settings = NewelleSettings(self.mode_manager)
         self.newelle_settings.load_settings(self.settings)
-        loaded_extensions_settings = self.newelle_settings.extensions_settings
+        # 已剥离：扩展功能
+        # loaded_extensions_settings = self.newelle_settings.extensions_settings
         self.load_chats(self.newelle_settings.chat_id)
         self.init_usage_tracking()
         self.handlers = HandlersManager(
             self.settings,
-            self.extensionloader,
+            # 已剥离：扩展功能
+            # self.extensionloader,
             self.models_dir,
             self.integrationsloader,
             self,
         )
         self.subagent_runtime.recover_sessions()
         self.handlers.select_handlers(self.newelle_settings)
-        if loaded_extensions_settings != self.newelle_settings.extensions_settings:
-            self.reload_extensions()
+        # 已剥离：扩展功能
+        # if loaded_extensions_settings != self.newelle_settings.extensions_settings:
+        #     self.reload_extensions()
         self.require_tool_update()
         threading.Thread(target=self.handlers.cache_handlers).start()
         if any(controller is not self and hasattr(controller, "handlers") for controller in self.workspace_storage.controllers):
@@ -528,20 +537,21 @@ class NewelleController(WorkspaceController):
         if request_handlers.rag is not None:
             request_handlers.rag.set_handlers(request_handlers.llm, request_handlers.embedding)
 
-        request_skill_manager = copy.copy(self.skill_manager)
-        request_skill_manager.settings = settings
-        request_path = os.path.expanduser(settings.get_string("path"))
-        request_skill_manager.skills_dirs = [
-            os.path.join(request_path, ".newelle", "skills"),
-            os.path.join(request_path, ".agents", "skills"),
-            self.skills_path,
-            os.path.join(os.path.expanduser("~"), ".agents", "skills"),
-        ]
-        request_skill_manager.activated_skills = set()
-        request_skill_manager.discover()
-        request_skill_manager.set_mode_overrides(
-            mode_manager.get_active_mode().get("skills", {})
-        )
+        # 已剥离：skills 功能
+        # request_skill_manager = copy.copy(self.skill_manager)
+        # request_skill_manager.settings = settings
+        # request_path = os.path.expanduser(settings.get_string("path"))
+        # request_skill_manager.skills_dirs = [
+        #     os.path.join(request_path, ".newelle", "skills"),
+        #     os.path.join(request_path, ".agents", "skills"),
+        #     self.skills_path,
+        #     os.path.join(os.path.expanduser("~"), ".agents", "skills"),
+        # ]
+        # request_skill_manager.activated_skills = set()
+        # request_skill_manager.discover()
+        # request_skill_manager.set_mode_overrides(
+        #     mode_manager.get_active_mode().get("skills", {})
+        # )
 
         return {
             "workspace_id": workspace_id,
@@ -551,7 +561,8 @@ class NewelleController(WorkspaceController):
             "newelle_settings": request_settings,
             "handlers": request_handlers,
             "mode_manager": mode_manager,
-            "skill_manager": request_skill_manager,
+            # 已剥离：skills 功能
+            # "skill_manager": request_skill_manager,
         }
 
     def _request_context(self):
@@ -627,43 +638,47 @@ class NewelleController(WorkspaceController):
 
         self.pip_path = os.path.join(self.config_dir, "pip")
         self.models_dir = os.path.join(self.config_dir, "models")
-        self.extension_path = os.path.join(self.config_dir, "extensions")
+        # 已剥离：扩展功能
+        # self.extension_path = os.path.join(self.config_dir, "extensions")
         self.extensions_cache = os.path.join(self.cache_dir, "extensions_cache")
         self.newelle_dir = os.path.join(self.config_dir, DIR_NAME)
-        self.skills_path = os.path.join(self.config_dir, "skills")
+        # 已剥离：skills 功能
+        # self.skills_path = os.path.join(self.config_dir, "skills")
 
-    def _build_skills_dirs(self):
-        """Build the list of skill directories to search.
-
-        Priority order:
-          1. Project/.newelle/skills/  (client-native project location)
-          2. Project/.agents/skills/   (cross-client project location)
-          3. User~/.newelle/skills/    (client-native user location)
-          4. User~/.agents/skills/     (cross-client user location)
-        """
-        dirs = []
-
-        # Project-level directories (relative to current working directory / main_path)
-        main_path = self.settings.get_string("path")
-        if main_path:
-            project_dir = os.path.expanduser(main_path)
-            if os.path.isdir(project_dir):
-                dirs.append(os.path.join(project_dir, ".newelle", "skills"))
-                dirs.append(os.path.join(project_dir, ".agents", "skills"))
-
-        # User-level directories
-        dirs.append(self.skills_path)  # ~/.config/Newelle/skills (client-native)
-
-        user_home = os.path.expanduser("~")
-        dirs.append(os.path.join(user_home, ".agents", "skills"))  # ~/.agents/skills (cross-client)
-
-        return dirs
+    # 已剥离：skills 功能
+    # def _build_skills_dirs(self):
+    #     """Build the list of skill directories to search.
+    #
+    #     Priority order:
+    #       1. Project/.newelle/skills/  (client-native project location)
+    #       2. Project/.agents/skills/   (cross-client project location)
+    #       3. User~/.newelle/skills/    (client-native user location)
+    #       4. User~/.agents/skills/     (cross-client user location)
+    #     """
+    #     dirs = []
+    #
+    #     # Project-level directories (relative to current working directory / main_path)
+    #     main_path = self.settings.get_string("path")
+    #     if main_path:
+    #         project_dir = os.path.expanduser(main_path)
+    #         if os.path.isdir(project_dir):
+    #             dirs.append(os.path.join(project_dir, ".newelle", "skills"))
+    #             dirs.append(os.path.join(project_dir, ".agents", "skills"))
+    #
+    #     # User-level directories
+    #     dirs.append(self.skills_path)  # ~/.config/Newelle/skills (client-native)
+    #
+    #     user_home = os.path.expanduser("~")
+    #     dirs.append(os.path.join(user_home, ".agents", "skills"))  # ~/.agents/skills (cross-client)
+    #
+    #     return dirs
 
     def set_ui_controller(self, ui_controller):
         """Set add tab function"""
         if ui_controller is not None:
             self.ui_controller = ui_controller
-            self.extensionloader.set_ui_controller(ui_controller)
+            # 已剥离：扩展功能
+            # self.extensionloader.set_ui_controller(ui_controller)
             self.integrationsloader.set_ui_controller(ui_controller)
 
     def _ensure_chats_dict(self, raw):
@@ -1527,16 +1542,18 @@ class NewelleController(WorkspaceController):
         # Create directories
         if not os.path.exists(self.data_dir):
             os.makedirs(self.data_dir)
-        if not os.path.exists(self.extension_path):
-            os.makedirs(self.extension_path)
+        # 已剥离：扩展功能
+        # if not os.path.exists(self.extension_path):
+        #     os.makedirs(self.extension_path)
         if not os.path.exists(self.extensions_cache):
             os.makedirs(self.extensions_cache)
         if not os.path.exists(self.models_dir):
             os.makedirs(self.models_dir)
         if not os.path.exists(self.newelle_dir):
             os.makedirs(self.newelle_dir, exist_ok=True)
-        if not os.path.exists(self.skills_path):
-            os.makedirs(self.skills_path, exist_ok=True)
+        # 已剥离：skills 功能
+        # if not os.path.exists(self.skills_path):
+        #     os.makedirs(self.skills_path, exist_ok=True)
         # Fix Pip environment
         if os.path.isdir(self.pip_path):
             self.python_path.append(self.pip_path)
@@ -1610,147 +1627,149 @@ class NewelleController(WorkspaceController):
         self.handlers.llm.load_model(None)
         GLib.idle_add(self.ui_controller.set_model_loading, False)
 
-    def reload_extensions(self, extension_ids=None) -> set[str]:
-        """Reload extensions and refresh only the resources they contribute.
-
-        Args:
-            extension_ids: Optional IDs known to have changed. When omitted,
-                additions, removals, and enabled-state changes are detected.
-
-        Returns:
-            The resource types that were refreshed.
-        """
-        old_loader = self.extensionloader
-        old_ids = set(old_loader.extensionsmap)
-        old_enabled = {
-            extension.id for extension in old_loader.get_enabled_extensions()
-        }
-
-        new_loader = ExtensionLoader(
-            self.extension_path,
-            pip_path=self.pip_path,
-            extension_cache=self.extensions_cache,
-            settings=self.settings,
-        )
-        new_loader.load_extensions()
-        if self.ui_controller is not None:
-            new_loader.set_ui_controller(self.ui_controller)
-
-        new_ids = set(new_loader.extensionsmap)
-        new_enabled = {
-            extension.id for extension in new_loader.get_enabled_extensions()
-        }
-        if extension_ids is None:
-            affected_ids = (old_ids ^ new_ids) | (old_enabled ^ new_enabled)
-            # ReloadType.EXTENSIONS is also used after replacing an extension
-            # file in place. In that case IDs alone cannot identify the change.
-            if not affected_ids:
-                affected_ids = old_ids | new_ids
-        else:
-            affected_ids = set(extension_ids)
-
-        # Keep the installed-extensions settings view in sync even when the
-        # changed extension does not contribute handlers, tools, or prompts.
-        refreshes = {"extensions"}
-        refreshes.update(old_loader.get_contribution_types(
-            affected_ids, include_disabled=True
-        ))
-        refreshes.update(
-            new_loader.get_contribution_types(
-                affected_ids, include_disabled=True
-            )
-        )
-        old_handlers = old_loader.get_handler_contributions(
-            affected_ids, include_disabled=True
-        )
-        new_handlers = new_loader.get_handler_contributions(
-            affected_ids, include_disabled=True
-        )
-        if old_handlers["llm"] or new_handlers["llm"]:
-            refreshes.add("llm_handlers")
-
-        self.extensionloader = new_loader
-        self.handlers.extensionloader = new_loader
-        self.newelle_settings.extensions_settings = self.settings.get_string(
-            "extensions-settings"
-        )
-
-        active_handlers_changed = False
-        if refreshes & {"handlers"}:
-            # Rebuilding these descriptor dictionaries is cheap; actual handler
-            # instances are invalidated selectively below.
-            restore_handlers()
-            new_loader.add_handlers(
-                AVAILABLE_LLMS,
-                # 已剥离：TTS 组件
-                # AVAILABLE_TTS,
-                AVAILABLE_STT,
-                AVAILABLE_MEMORIES,
-                AVAILABLE_EMBEDDINGS,
-                AVAILABLE_RAGS,
-                AVAILABLE_WEBSEARCH,
-                AVAILABLE_IMAGE_GENERATORS=AVAILABLE_IMAGE_GENERATORS,
-                # AVAILABLE_INTERFACES=AVAILABLE_INTERFACES,
-            )
-            duplicated_llms_changed = self.handlers.sync_duplicated_llms(force=True)
-            active_handlers_changed = self.handlers.refresh_extension_handlers(
-                old_handlers,
-                new_handlers,
-                self.newelle_settings,
-            )
-            if duplicated_llms_changed & {
-                self.newelle_settings.language_model,
-                self.newelle_settings.secondary_language_model,
-            }:
-                self.handlers.select_handlers(self.newelle_settings)
-                active_handlers_changed = True
-        else:
-            new_loader.set_handlers(
-                self.handlers.llm,
-                self.handlers.stt,
-                # self.handlers.tts,  # 已剥离：TTS 组件
-                self.handlers.secondary_llm,
-                self.handlers.embedding,
-                self.handlers.rag,
-                self.handlers.memory,
-                self.handlers.websearch,
-            )
-
-        if "prompts" in refreshes:
-            restore_prompts()
-            new_loader.add_prompts(PROMPTS, AVAILABLE_PROMPTS)
-            self.newelle_settings.load_prompts()
-
-        if "modes" in refreshes and hasattr(self, "mode_manager"):
-            new_loader.add_modes(self.mode_manager)
-
-        if "subagents" in refreshes and hasattr(self, "subagent_manager"):
-            self.subagent_manager.reload_extensions(new_loader)
-
-        if "tools" in refreshes or active_handlers_changed:
-            self.require_tool_update()
-            refreshes.add("tools")
-
-        if self.ui_controller is not None and hasattr(
-            self.ui_controller, "refresh_extension_resources"
-        ):
-            GLib.idle_add(
-                self.ui_controller.refresh_extension_resources,
-                set(refreshes),
-            )
-
-        print(f"Extensions reload ({', '.join(sorted(refreshes)) or 'loader only'})")
-        return refreshes
-
+    # 已剥离：扩展功能：扩展重新加载
+#     def reload_extensions(self, extension_ids=None) -> set[str]:
+#         """Reload extensions and refresh only the resources they contribute.
+#
+#         Args:
+#             extension_ids: Optional IDs known to have changed. When omitted,
+#                 additions, removals, and enabled-state changes are detected.
+#
+#         Returns:
+#             The resource types that were refreshed.
+#         """
+#         old_loader = self.extensionloader
+#         old_ids = set(old_loader.extensionsmap)
+#         old_enabled = {
+#             extension.id for extension in old_loader.get_enabled_extensions()
+#         }
+#
+#         new_loader = ExtensionLoader(
+#             self.extension_path,
+#             pip_path=self.pip_path,
+#             extension_cache=self.extensions_cache,
+#             settings=self.settings,
+#         )
+#         new_loader.load_extensions()
+#         if self.ui_controller is not None:
+#             new_loader.set_ui_controller(self.ui_controller)
+#
+#         new_ids = set(new_loader.extensionsmap)
+#         new_enabled = {
+#             extension.id for extension in new_loader.get_enabled_extensions()
+#         }
+#         if extension_ids is None:
+#             affected_ids = (old_ids ^ new_ids) | (old_enabled ^ new_enabled)
+#             # ReloadType.EXTENSIONS is also used after replacing an extension
+#             # file in place. In that case IDs alone cannot identify the change.
+#             if not affected_ids:
+#                 affected_ids = old_ids | new_ids
+#         else:
+#             affected_ids = set(extension_ids)
+#
+#         # Keep the installed-extensions settings view in sync even when the
+#         # changed extension does not contribute handlers, tools, or prompts.
+#         refreshes = {"extensions"}
+#         refreshes.update(old_loader.get_contribution_types(
+#             affected_ids, include_disabled=True
+#         ))
+#         refreshes.update(
+#             new_loader.get_contribution_types(
+#                 affected_ids, include_disabled=True
+#             )
+#         )
+#         old_handlers = old_loader.get_handler_contributions(
+#             affected_ids, include_disabled=True
+#         )
+#         new_handlers = new_loader.get_handler_contributions(
+#             affected_ids, include_disabled=True
+#         )
+#         if old_handlers["llm"] or new_handlers["llm"]:
+#             refreshes.add("llm_handlers")
+#
+#         self.extensionloader = new_loader
+#         self.handlers.extensionloader = new_loader
+#         self.newelle_settings.extensions_settings = self.settings.get_string(
+#             "extensions-settings"
+#         )
+#
+#         active_handlers_changed = False
+#         if refreshes & {"handlers"}:
+#             # Rebuilding these descriptor dictionaries is cheap; actual handler
+#             # instances are invalidated selectively below.
+#             restore_handlers()
+#             new_loader.add_handlers(
+#                 AVAILABLE_LLMS,
+#                 # 已剥离：TTS 组件
+#                 # AVAILABLE_TTS,
+#                 AVAILABLE_STT,
+#                 AVAILABLE_MEMORIES,
+#                 AVAILABLE_EMBEDDINGS,
+#                 AVAILABLE_RAGS,
+#                 AVAILABLE_WEBSEARCH,
+#                 AVAILABLE_IMAGE_GENERATORS=AVAILABLE_IMAGE_GENERATORS,
+#                 # AVAILABLE_INTERFACES=AVAILABLE_INTERFACES,
+#             )
+#             duplicated_llms_changed = self.handlers.sync_duplicated_llms(force=True)
+#             active_handlers_changed = self.handlers.refresh_extension_handlers(
+#                 old_handlers,
+#                 new_handlers,
+#                 self.newelle_settings,
+#             )
+#             if duplicated_llms_changed & {
+#                 self.newelle_settings.language_model,
+#                 self.newelle_settings.secondary_language_model,
+#             }:
+#                 self.handlers.select_handlers(self.newelle_settings)
+#                 active_handlers_changed = True
+#         else:
+#             new_loader.set_handlers(
+#                 self.handlers.llm,
+#                 self.handlers.stt,
+#                 # self.handlers.tts,  # 已剥离：TTS 组件
+#                 self.handlers.secondary_llm,
+#                 self.handlers.embedding,
+#                 self.handlers.rag,
+#                 self.handlers.memory,
+#                 self.handlers.websearch,
+#             )
+#
+#         if "prompts" in refreshes:
+#             restore_prompts()
+#             new_loader.add_prompts(PROMPTS, AVAILABLE_PROMPTS)
+#             self.newelle_settings.load_prompts()
+#
+#         if "modes" in refreshes and hasattr(self, "mode_manager"):
+#             new_loader.add_modes(self.mode_manager)
+#
+#         if "subagents" in refreshes and hasattr(self, "subagent_manager"):
+#             self.subagent_manager.reload_extensions(new_loader)
+#
+#         if "tools" in refreshes or active_handlers_changed:
+#             self.require_tool_update()
+#             refreshes.add("tools")
+#
+#         if self.ui_controller is not None and hasattr(
+#             self.ui_controller, "refresh_extension_resources"
+#         ):
+#             GLib.idle_add(
+#                 self.ui_controller.refresh_extension_resources,
+#                 set(refreshes),
+#             )
+#
+#         print(f"Extensions reload ({', '.join(sorted(refreshes)) or 'loader only'})")
+#         return refreshes
+#
     def reload(self, reload_type: ReloadType):
         """Reload the specified settings
 
         Args:
             reload_type: type of reload
         """
-        if reload_type == ReloadType.EXTENSIONS:
-            return self.reload_extensions()
-        elif reload_type == ReloadType.LLM:
+        # 已剥离：扩展功能
+        # if reload_type == ReloadType.EXTENSIONS:
+        #     return self.reload_extensions()
+        if reload_type == ReloadType.LLM:
             # A running request owns a shallow handler snapshot.  Destroying
             # the cached handler here can tear down shared provider state
             # underneath that snapshot, so leave the old instance alive and
@@ -1784,10 +1803,11 @@ class NewelleController(WorkspaceController):
         elif reload_type == ReloadType.PROMPTS:
             return
         elif reload_type == ReloadType.TOOLS:
-            self.skill_manager.discover()
-            skills_integration = self.integrationsloader.extensionsmap.get("skills")
-            if skills_integration is not None:
-                skills_integration.set_skill_manager(self.skill_manager)
+            # 已剥离：skills 功能
+            # self.skill_manager.discover()
+            # skills_integration = self.integrationsloader.extensionsmap.get("skills")
+            # if skills_integration is not None:
+            #     skills_integration.set_skill_manager(self.skill_manager)
             self.require_tool_update()
         elif reload_type == ReloadType.WEBSEARCH:
             self.handlers.select_handlers(self.newelle_settings)
@@ -1798,17 +1818,18 @@ class NewelleController(WorkspaceController):
             self.require_tool_update()
 
 
-    def set_extensionsloader(self, extensionloader):
-        """Change extension loader
-
-        Args:
-            extensionloader (): new extension loader 
-        """
-        self.extensionloader = extensionloader
-        self.handlers.extensionloader = extensionloader
-        if hasattr(self, "subagent_manager"):
-            self.subagent_manager.reload_extensions(extensionloader)
-
+    # 已剥离：扩展功能：扩展加载器设置
+#     def set_extensionsloader(self, extensionloader):
+#         """Change extension loader
+#
+#         Args:
+#             extensionloader (): new extension loader 
+#         """
+#         self.extensionloader = extensionloader
+#         self.handlers.extensionloader = extensionloader
+#         if hasattr(self, "subagent_manager"):
+#             self.subagent_manager.reload_extensions(extensionloader)
+#
     def set_integrationsloader(self, integrationsloader):
         self.integrationsloader = integrationsloader
         self.handlers.integrationsloader = integrationsloader
@@ -1835,7 +1856,8 @@ class NewelleController(WorkspaceController):
                     Command("compact", _("Summarize the conversation to reduce context size"),
                             self.compact_command, icon_name="view-more-symbolic")]
         commands.extend(self.integrationsloader.get_commands())
-        commands.extend(self.extensionloader.get_commands())
+        # 已剥离：扩展功能
+        # commands.extend(self.extensionloader.get_commands())
         return commands
     
     def get_command(self, name):
@@ -1910,7 +1932,8 @@ class NewelleController(WorkspaceController):
         # Build the new registry on the side: a request running meanwhile
         # keeps seeing the complete previous one instead of a half-filled one.
         tools = ToolRegistry()
-        self.extensionloader.add_tools(tools)
+        # 已剥离：扩展功能
+        # self.extensionloader.add_tools(tools)
         self.integrationsloader.add_tools(tools)
         # Add tools from memory and rag handlers
         self.handlers.add_tools(tools)
@@ -1949,24 +1972,27 @@ class NewelleController(WorkspaceController):
 
         return enabled_tools
         
-    def load_extensions(self):
-        """Load extensions"""
-        # Load extensions
-        self.extensionloader = ExtensionLoader(self.extension_path, pip_path=self.pip_path,
-                                               extension_cache=self.extensions_cache, settings=self.settings)
-        self.extensionloader.load_extensions()
-        self.extensionloader.add_handlers(AVAILABLE_LLMS, AVAILABLE_STT, AVAILABLE_MEMORIES, AVAILABLE_EMBEDDINGS, AVAILABLE_RAGS, AVAILABLE_WEBSEARCH, AVAILABLE_IMAGE_GENERATORS=AVAILABLE_IMAGE_GENERATORS)
-        self.extensionloader.add_prompts(PROMPTS, AVAILABLE_PROMPTS)
-        self.extensionloader.add_tools(self.tools)
-        self.set_ui_controller(self.ui_controller)
-
+    # 已剥离：扩展功能：加载用户扩展
+#     def load_extensions(self):
+#         """Load extensions"""
+#         # Load extensions
+#         self.extensionloader = ExtensionLoader(self.extension_path, pip_path=self.pip_path,
+#                                                extension_cache=self.extensions_cache, settings=self.settings)
+#         self.extensionloader.load_extensions()
+#         self.extensionloader.add_handlers(AVAILABLE_LLMS, AVAILABLE_STT, AVAILABLE_MEMORIES, AVAILABLE_EMBEDDINGS, AVAILABLE_RAGS, AVAILABLE_WEBSEARCH, AVAILABLE_IMAGE_GENERATORS=AVAILABLE_IMAGE_GENERATORS)
+#         self.extensionloader.add_prompts(PROMPTS, AVAILABLE_PROMPTS)
+#         self.extensionloader.add_tools(self.tools)
+#         self.set_ui_controller(self.ui_controller)
+#
     def load_integrations(self):
         """Load integrations"""
-        self.integrationsloader = ExtensionLoader(self.extension_path, pip_path=self.pip_path, settings=self.settings, extension_cache=self.extensions_cache)
+        # 已剥离：扩展功能（extension_dir 不再使用，传入缓存目录占位）
+        self.integrationsloader = ExtensionLoader(self.extensions_cache, pip_path=self.pip_path, settings=self.settings, extension_cache=self.extensions_cache)
         self.integrationsloader.load_integrations(AVAILABLE_INTEGRATIONS)
-        skills_integration = self.integrationsloader.extensionsmap.get("skills")
-        if skills_integration is not None and hasattr(self, "skill_manager"):
-            skills_integration.set_skill_manager(self.skill_manager)
+        # 已剥离：skills 功能
+        # skills_integration = self.integrationsloader.extensionsmap.get("skills")
+        # if skills_integration is not None and hasattr(self, "skill_manager"):
+        #     skills_integration.set_skill_manager(self.skill_manager)
         # Integrations normally reach the controller through the GTK
         # UIController.  Runtime-capable integrations also need a direct path
         # when Newelle is serving a headless interface.
@@ -2438,11 +2464,17 @@ class NewelleController(WorkspaceController):
         except Exception as e:
             return False, _("Error importing chats: {0}").format(str(e)), 0, None
 
+    # 已剥离：skills 功能（移除 skill_manager 参数）
+    # def get_variable(
+    #     self,
+    #     name: str,
+    #     mode_name: str | None = None,
+    #     skill_manager: SkillManager | None = None,
+    # ):
     def get_variable(
         self,
         name: str,
         mode_name: str | None = None,
-        skill_manager: SkillManager | None = None,
     ):
         if name == "websearch_on":  # Legacy custom prompt variable
             name = "search"
@@ -2475,11 +2507,12 @@ class NewelleController(WorkspaceController):
         #     return request_settings.external_browser
         elif name == "call":
             return self.is_call_request
-        elif name == "skills_available":
-            active_skill_manager = skill_manager or getattr(self, "skill_manager", None)
-            if active_skill_manager is not None:
-                return len(active_skill_manager.get_enabled_skills()) > 0
-            return False
+        # 已剥离：skills 功能
+        # elif name == "skills_available":
+        #     active_skill_manager = skill_manager or getattr(self, "skill_manager", None)
+        #     if active_skill_manager is not None:
+        #         return len(active_skill_manager.get_enabled_skills()) > 0
+        #     return False
         elif name == "history":
             context = self._request_context()
             chat = self.get_chat_by_id(context.get("chat_id")) if context else None
@@ -2773,26 +2806,36 @@ class NewelleController(WorkspaceController):
             expanded_tools=self.expanded_tools,
         )
 
+    # 已剥离：skills 功能（移除 skill_manager 参数）
+    # def _get_prompt_formatter(
+    #     self,
+    #     mode_name: str | None = None,
+    #     skill_manager: SkillManager | None = None,
+    #     audio_turn=None,
+    #     native_scope: NativeToolScope | None = None,
+    # ) -> PromptFormatter:
     def _get_prompt_formatter(
         self,
         mode_name: str | None = None,
-        skill_manager: SkillManager | None = None,
         audio_turn=None,
         native_scope: NativeToolScope | None = None,
     ) -> PromptFormatter:
         """Use the same variables and Mode for both prompt destinations."""
         tools = native_scope.get_prompt() if native_scope is not None else self._get_tools_prompt_for_mode(mode_name)
         simple_vars = replace_variables_dict(self, tools=tools)
-        context = self._request_context()
-        active_skill_manager = skill_manager or (context.get("skill_manager") if context else None) or getattr(self, "skill_manager", None)
-        simple_vars["{SKILLS}"] = (
-            active_skill_manager.get_catalog() if active_skill_manager is not None else ""
-        )
+        # 已剥离：skills 功能
+        # context = self._request_context()
+        # active_skill_manager = skill_manager or (context.get("skill_manager") if context else None) or getattr(self, "skill_manager", None)
+        # simple_vars["{SKILLS}"] = (
+        #     active_skill_manager.get_catalog() if active_skill_manager is not None else ""
+        # )
         return PromptFormatter(
             simple_vars,
             lambda name: self.audio_input.audio_prompt_variable(
                 name, audio_turn,
-                lambda variable: self.get_variable(variable, mode_name=mode_name, skill_manager=active_skill_manager),
+                # 已剥离：skills 功能
+                # lambda variable: self.get_variable(variable, mode_name=mode_name, skill_manager=active_skill_manager),
+                lambda variable: self.get_variable(variable, mode_name=mode_name),
             ),
         )
 
@@ -2857,11 +2900,19 @@ class NewelleController(WorkspaceController):
                 return blocks
         return []
 
+    # 已剥离：skills 功能（移除 skill_manager 参数）
+    # def _build_tool_system_prompt(
+    #     self,
+    #     chat_id: int,
+    #     mode_name: str | None = None,
+    #     skill_manager: SkillManager | None = None,
+    #     audio_turn=None,
+    #     native_scope: NativeToolScope | None = None,
+    # ) -> list[str]:
     def _build_tool_system_prompt(
         self,
         chat_id: int,
         mode_name: str | None = None,
-        skill_manager: SkillManager | None = None,
         audio_turn=None,
         native_scope: NativeToolScope | None = None,
     ) -> list[str]:
@@ -2870,7 +2921,9 @@ class NewelleController(WorkspaceController):
         Unlike a caller-supplied prompt, this prompt is derived from the active
         mode and may need to be rebuilt between tool iterations.
         """
-        formatter = self._get_prompt_formatter(mode_name, skill_manager, audio_turn, native_scope)
+        # 已剥离：skills 功能
+        # formatter = self._get_prompt_formatter(mode_name, skill_manager, audio_turn, native_scope)
+        formatter = self._get_prompt_formatter(mode_name, audio_turn, native_scope)
         prompts = [
             self._format_tool_prompt(formatter, prompt, native_scope)
             for prompt in self._request_settings().get_bot_prompts(mode_name)
@@ -2931,7 +2984,8 @@ class NewelleController(WorkspaceController):
         old_history = copy.deepcopy(history)
         old_user_prompt = current_message
         processed_chat, prompts = self.integrationsloader.preprocess_history(chat, prompts)
-        chat, prompts = self.extensionloader.preprocess_history(processed_chat, prompts)
+        # 已剥离：扩展功能
+        # chat, prompts = self.extensionloader.preprocess_history(processed_chat, prompts)
 
         if select_model:
             # Extensions may add vision content and change the selected handler.
@@ -3162,7 +3216,8 @@ class NewelleController(WorkspaceController):
         # Post-processing
         old_history = copy.deepcopy(chat)
         chat, message_label = self.integrationsloader.postprocess_history(chat, message_label)
-        chat, message_label = self.extensionloader.postprocess_history(chat, message_label)
+        # 已剥离：扩展功能
+        # chat, message_label = self.extensionloader.postprocess_history(chat, message_label)
         if message_label != raw_message_label:
             response_metadata = None
         
@@ -3266,7 +3321,7 @@ class NewelleController(WorkspaceController):
         save_chat: bool = False,
         force_tools_on_main_thread: bool = False,
         tool_registry: ToolRegistry | None = None,
-        skill_manager: SkillManager | None = None,
+        # skill_manager: SkillManager | None = None,  # 已剥离：skills 功能
         extension_processing: bool = True,
         mode_name: str | None = None,
         on_tool_start_callback: Callable[[str], None] = None,
@@ -3292,12 +3347,13 @@ class NewelleController(WorkspaceController):
             save_chat: If True, assistant messages are added to chat history
             force_tools_on_main_thread: If True, execute tool calls on the GTK main thread.
             tool_registry: Optional tool registry to use for this run instead of the controller registry.
-            skill_manager: Optional skill manager to bind for this run, used by skill-related tools.
+            # 已剥离：skills 功能
+            # skill_manager: Optional skill manager to bind for this run, used by skill-related tools.
             extension_processing: If True, run extension/integration preprocess_history and
                 postprocess_history hooks on the history and final response, mirroring
                 generate_response. Set to False to bypass extension processing.
-            mode_name: Optional request-local Newelle Mode. It controls prompts,
-            tool exposure, and Skills without changing ``current-mode``.
+            mode_name: Optional request-local Newelle Mode. It controls prompts
+            and tool exposure without changing ``current-mode``.
             on_tool_start_callback: Called immediately before each tool executes.
             on_intermediate_message_callback: Called with assistant text emitted
                 before one or more tool calls are executed.
@@ -3327,16 +3383,18 @@ class NewelleController(WorkspaceController):
         if mode_name is not None:
             if mode_manager is None or mode_manager.get_mode(mode_name) is None:
                 raise ValueError(f"Mode '{mode_name}' not found")
-            base_skill_manager = skill_manager or (request_context.get("skill_manager") if request_context else None) or getattr(self, "skill_manager", None)
-            if base_skill_manager is not None:
-                skill_manager = base_skill_manager.fork_with_mode_overrides(
-                    mode_manager.get_mode(mode_name).get("skills", {})
-                )
+            # 已剥离：skills 功能
+            # base_skill_manager = skill_manager or (request_context.get("skill_manager") if request_context else None) or getattr(self, "skill_manager", None)
+            # if base_skill_manager is not None:
+            #     skill_manager = base_skill_manager.fork_with_mode_overrides(
+            #         mode_manager.get_mode(mode_name).get("skills", {})
+            #     )
 
         active_tool_registry = tool_registry if tool_registry is not None else self.tools
         enabled_tools = self.get_enabled_tools(mode_name) if tool_registry is None else tool_registry.get_all_tools()
         enabled_tool_names = {tool.name for tool in enabled_tools}
-        active_skill_manager = skill_manager if skill_manager is not None else (request_context.get("skill_manager") if request_context else None) or getattr(self, "skill_manager", None)
+        # 已剥离：skills 功能
+        # active_skill_manager = skill_manager if skill_manager is not None else (request_context.get("skill_manager") if request_context else None) or getattr(self, "skill_manager", None)
         msg_uuid = int(uuid_lib.uuid4())
         self.chats[chat_id]["chat"].append({"User": "User", "Message": message, "UUID": msg_uuid})
         renamed = self.name_chat_from_first_message(chat_id, save=False)
@@ -3362,25 +3420,31 @@ class NewelleController(WorkspaceController):
             system_prompt, native_scope = self._explicit_native_catalog(
                 system_prompt, active_tool_registry, enabled_tool_names, active_tools_settings, native_scope
             )
-        skills_integration = None
-        original_skill_manager = None
-        if hasattr(self, "integrationsloader") and active_skill_manager is not None:
-            skills_integration = self.integrationsloader.extensionsmap.get("skills")
-            if skills_integration is not None:
-                original_skill_manager = getattr(skills_integration, "skill_manager", None)
-                skills_integration.set_skill_manager(active_skill_manager)
+        # 已剥离：skills 功能
+        # skills_integration = None
+        # original_skill_manager = None
+        # if hasattr(self, "integrationsloader") and active_skill_manager is not None:
+        #     skills_integration = self.integrationsloader.extensionsmap.get("skills")
+        #     if skills_integration is not None:
+        #         original_skill_manager = getattr(skills_integration, "skill_manager", None)
+        #         skills_integration.set_skill_manager(active_skill_manager)
 
         system_prompt_was_built = system_prompt is None
         if system_prompt is None:
             _, _, _, _, _, effective_chat_id, _, _, _ = self.prepare_generation(
                 chat_id=chat_id, audio_turn=audio_turn, native_scope=native_scope, model=model
             )
-            formatter = self._get_prompt_formatter(mode_name, active_skill_manager, audio_turn, native_scope)
+            # 已剥离：skills 功能
+            # formatter = self._get_prompt_formatter(mode_name, active_skill_manager, audio_turn, native_scope)
+            formatter = self._get_prompt_formatter(mode_name, audio_turn, native_scope)
             self._set_user_message_prompts(
                 self.chats[chat_id]["chat"][-1], formatter, mode_name, native_scope
             )
+            # system_prompt = self._build_tool_system_prompt(
+            #     effective_chat_id, mode_name, active_skill_manager, audio_turn, native_scope
+            # )
             system_prompt = self._build_tool_system_prompt(
-                effective_chat_id, mode_name, active_skill_manager, audio_turn, native_scope
+                effective_chat_id, mode_name, audio_turn, native_scope
             )
 
         history = self.get_history(chat=self.chats[chat_id]["chat"], include_last_message=True, ignore_limit=True)
@@ -3398,7 +3462,8 @@ class NewelleController(WorkspaceController):
         # caller took full control of the prompts.
         if extension_processing and system_prompt_was_built:
             current_history, system_prompt = self.integrationsloader.preprocess_history(current_history, system_prompt)
-            current_history, system_prompt = self.extensionloader.preprocess_history(current_history, system_prompt)
+            # 已剥离：扩展功能
+            # current_history, system_prompt = self.extensionloader.preprocess_history(current_history, system_prompt)
 
         # Avoid history duplication without removing the message from the
         # canonical working history. Later tool iterations still need the
@@ -3455,15 +3520,22 @@ class NewelleController(WorkspaceController):
                         model, active_tool_registry, enabled_tools, active_tools_settings
                     )
                     if system_prompt_was_built:
+                        # 已剥离：skills 功能
+                        # formatter = self._get_prompt_formatter(
+                        #     current_mode_name, active_skill_manager, audio_turn, native_scope
+                        # )
                         formatter = self._get_prompt_formatter(
-                            current_mode_name, active_skill_manager, audio_turn, native_scope
+                            current_mode_name, audio_turn, native_scope
                         )
                         context = self._format_user_message_prompts(formatter, current_mode_name, native_scope)
                         for entry in current_history + self.chats[chat_id]["chat"]:
                             if entry.get("UUID") == msg_uuid:
                                 entry["UserMessagePrompts"] = context
+                        # system_prompt = self._build_tool_system_prompt(
+                        #     chat_id, current_mode_name, active_skill_manager, audio_turn, native_scope
+                        # )
                         system_prompt = self._build_tool_system_prompt(
-                            chat_id, current_mode_name, active_skill_manager, audio_turn, native_scope
+                            chat_id, current_mode_name, audio_turn, native_scope
                         )
                         if extension_processing:
                             # Extensions can add prompt context based on history.
@@ -3473,9 +3545,10 @@ class NewelleController(WorkspaceController):
                             prompt_history, system_prompt = self.integrationsloader.preprocess_history(
                                 prompt_history, system_prompt
                             )
-                            prompt_history, system_prompt = self.extensionloader.preprocess_history(
-                                prompt_history, system_prompt
-                            )
+                            # 已剥离：扩展功能
+                            # prompt_history, system_prompt = self.extensionloader.preprocess_history(
+                            #     prompt_history, system_prompt
+                            # )
 
                 def stream_callback(text: str):
                     nonlocal full_response
@@ -3615,7 +3688,8 @@ class NewelleController(WorkspaceController):
                     if extension_processing:
                         final_message = final_content
                         chat_list, final_message = self.integrationsloader.postprocess_history(self.chats[chat_id]["chat"], final_message)
-                        chat_list, final_message = self.extensionloader.postprocess_history(chat_list, final_message)
+                        # 已剥离：扩展功能
+                        # chat_list, final_message = self.extensionloader.postprocess_history(chat_list, final_message)
                         if save_chat:
                             for entry in chat_list:
                                 if entry.get("User") == "Assistant" and entry.get("UUID") == msg_uuid:
@@ -3800,7 +3874,8 @@ class NewelleController(WorkspaceController):
             if extension_processing:
                 final_message = text_content
                 chat_list, final_message = self.integrationsloader.postprocess_history(self.chats[chat_id]["chat"], final_message)
-                chat_list, final_message = self.extensionloader.postprocess_history(chat_list, final_message)
+                # 已剥离：扩展功能
+                # chat_list, final_message = self.extensionloader.postprocess_history(chat_list, final_message)
                 if save_chat:
                     for entry in chat_list:
                         if (
@@ -3820,8 +3895,10 @@ class NewelleController(WorkspaceController):
                 self.update_memory(text_content, chat=self.get_chat_by_id(chat_id))
             return text_content
         finally:
-            if skills_integration is not None:
-                skills_integration.set_skill_manager(original_skill_manager)
+            # 已剥离：skills 功能
+            # if skills_integration is not None:
+            #     skills_integration.set_skill_manager(original_skill_manager)
+            pass
 
     def execute_tool_on_main_thread(
         self,
@@ -3942,7 +4019,8 @@ class NewelleSettings:
         self.custom_prompts = json.loads(self.settings.get_string("custom-prompts"))
         self.prompts_settings = json.loads(self.settings.get_string("prompts-settings")) 
         self.user_message_prompts_settings = json.loads(self.settings.get_string("user-message-prompts"))
-        self.extensions_settings = self.settings.get_string("extensions-settings")
+        # 已剥离：扩展功能
+        # self.extensions_settings = self.settings.get_string("extensions-settings")
         self.username = self.settings.get_string("user-name")
         self.zoom = self.settings.get_int("zoom")
         self.send_on_enter = self.settings.get_boolean("send-on-enter")
@@ -3959,7 +4037,8 @@ class NewelleSettings:
         self.editor_color_scheme = settings.get_string("editor-color-scheme")
         self.tools_settings = settings.get_string("tools-settings")
         self.tools_settings_dict = json.loads(self.tools_settings)
-        self.skills_settings = settings.get_string("skills-settings")
+        # 已剥离：skills 功能
+        # self.skills_settings = settings.get_string("skills-settings")
         self.subagents_settings = settings.get_string("subagents-settings")
         self.mcp_servers = self.settings.get_string("mcp-servers")
         self.mcp_servers_dict = json.loads(self.mcp_servers)
@@ -4116,15 +4195,18 @@ class NewelleSettings:
         if self.rag_on != new_settings.rag_on or self.rag_model != new_settings.rag_model or self.rag_settings != new_settings.rag_settings:
             reloads.append(ReloadType.RAG)
             
-        if self.extensions_settings != new_settings.extensions_settings:
-            reloads += [ReloadType.EXTENSIONS, ReloadType.LLM, ReloadType.SECONDARY_LLM, ReloadType.EMBEDDINGS, ReloadType.EMBEDDINGS, ReloadType.MEMORIES, ReloadType.RAG, ReloadType.WEBSEARCH]
+        # 已剥离：扩展功能
+        # if self.extensions_settings != new_settings.extensions_settings:
+        #     reloads += [ReloadType.EXTENSIONS, ReloadType.LLM, ReloadType.SECONDARY_LLM, ReloadType.EMBEDDINGS, ReloadType.EMBEDDINGS, ReloadType.MEMORIES, ReloadType.RAG, ReloadType.WEBSEARCH]
         if self.username != new_settings.username:
             reloads.append(ReloadType.RELOAD_CHAT)
         if self.reverse_order != new_settings.reverse_order:
             reloads.append(ReloadType.RELOAD_CHAT_LIST)
         if self.websearch_model != new_settings.websearch_model or self.websearch_settings != new_settings.websearch_settings:
             reloads.append(ReloadType.WEBSEARCH)
-        if self.mcp_servers != new_settings.mcp_servers or self.tools_settings != new_settings.tools_settings or self.skills_settings != new_settings.skills_settings or self.subagents_settings != new_settings.subagents_settings:
+        # 已剥离：skills 功能（移除 skills_settings 比较）
+        # if self.mcp_servers != new_settings.mcp_servers or self.tools_settings != new_settings.tools_settings or self.skills_settings != new_settings.skills_settings or self.subagents_settings != new_settings.subagents_settings:
+        if self.mcp_servers != new_settings.mcp_servers or self.tools_settings != new_settings.tools_settings or self.subagents_settings != new_settings.subagents_settings:
             reloads.append(ReloadType.TOOLS)
         # Check wakeword settings
         if (self.wakeword_enabled != new_settings.wakeword_enabled or
@@ -4169,7 +4251,7 @@ class HandlersManager:
 
     Attributes: 
         settings: Gio.Settings 
-        extensionloader: ExtensionLoader 
+        # extensionloader: ExtensionLoader  # 已剥离：扩展功能
         directory: Models direcotry 
         handlers: Cached handlers 
         llm: LLM Handler 
@@ -4182,9 +4264,11 @@ class HandlersManager:
     """
     DUPLICATED_LLMS_SETTINGS_KEY = "__duplicated_llm_handlers__"
 
-    def __init__(self, settings: Gio.Settings, extensionloader : ExtensionLoader, models_path, integrations: ExtensionLoader, controller):
+    # 已剥离：扩展功能（移除 extensionloader 参数）
+    # def __init__(self, settings: Gio.Settings, extensionloader : ExtensionLoader, models_path, integrations: ExtensionLoader, controller):
+    def __init__(self, settings: Gio.Settings, models_path, integrations: ExtensionLoader, controller):
         self.settings = settings
-        self.extensionloader = extensionloader
+        # self.extensionloader = extensionloader  # 已剥离：扩展功能
         self.directory = models_path
         self.handlers =  {}
         self.handlers_cached = threading.Semaphore()
@@ -4539,7 +4623,8 @@ class HandlersManager:
         # self.refresh_interfaces(auto_start=not skip_auto_start_interfaces)
         # Assign handlers 
         self.integrationsloader.set_handlers(self.llm, self.stt, self.secondary_llm, self.embedding, self.rag, self.memory, self.websearch)
-        self.extensionloader.set_handlers(self.llm, self.stt, self.secondary_llm, self.embedding, self.rag, self.memory, self.websearch)
+        # 已剥离：扩展功能
+        # self.extensionloader.set_handlers(self.llm, self.stt, self.secondary_llm, self.embedding, self.rag, self.memory, self.websearch)
         self.memory.set_handlers(self.secondary_llm, self.embedding, self.rag)
 
         self.rag.set_handlers(self.llm, self.embedding)
@@ -4577,85 +4662,86 @@ class HandlersManager:
     #             print("Interface started")
     #             interface.start()
 
-    def refresh_extension_handlers(
-        self,
-        old_contributions: dict[str, set[str]],
-        new_contributions: dict[str, set[str]],
-        newelle_settings: NewelleSettings,
-    ) -> bool:
-        """Invalidate changed extension handlers and preserve unrelated ones.
-
-        Returns True when one of the selected handlers had to be recreated.
-        """
-        affected = {
-            category: set(old_contributions.get(category, set()))
-            | set(new_contributions.get(category, set()))
-            for category in ExtensionLoader._HANDLER_CONTRIBUTION_METHODS
-        }
-        selected = {
-            "llm": {
-                newelle_settings.language_model,
-                newelle_settings.secondary_language_model,
-            },
-            # "tts": {newelle_settings.tts_program},  # 已剥离：TTS 组件
-            "stt": {
-                newelle_settings.stt_engine,
-                newelle_settings.secondary_stt_engine,
-            },
-            "memory": {newelle_settings.memory_model},
-            "embedding": {newelle_settings.embedding_model},
-            "rag": {newelle_settings.rag_model},
-            "websearch": {newelle_settings.websearch_model},
-            "image_generator": {newelle_settings.image_generator},
-        }
-        active_changed = any(
-            affected[category] & keys for category, keys in selected.items()
-        )
-
-        invalidated = []
-        invalidated_ids = set()
-        for cache_key, handler in list(self.handlers.items()):
-            key, category, _secondary = cache_key
-            if key not in affected.get(category, set()):
-                continue
-            self.handlers.pop(cache_key, None)
-            if id(handler) not in invalidated_ids:
-                invalidated.append(handler)
-                invalidated_ids.add(id(handler))
-
-        # for key in affected["interface"]:
-        #     interface = self.interfaces.pop(key, None)
-        #     if interface is not None and id(interface) not in invalidated_ids:
-        #         invalidated.append(interface)
-        #         invalidated_ids.add(id(interface))
-
-        for handler in invalidated:
-            try:
-                # if isinstance(handler, Interface):
-                #     handler.stop()
-                # else:
-                #     handler.destroy()
-                handler.destroy()
-            except Exception as error:
-                print(f"Error disposing extension handler: {error}")
-
-        if active_changed:
-            self.select_handlers(newelle_settings)
-        else:
-            # if affected["interface"]:
-            #     self.refresh_interfaces()
-            self.extensionloader.set_handlers(
-                self.llm,
-                self.stt,
-                # self.tts,  # 已剥离：TTS 组件
-                self.secondary_llm,
-                self.embedding,
-                self.rag,
-                self.memory,
-                self.websearch,
-            )
-        return active_changed
-
+    # 已剥离：扩展功能：扩展 handler 刷新
+#     def refresh_extension_handlers(
+#         self,
+#         old_contributions: dict[str, set[str]],
+#         new_contributions: dict[str, set[str]],
+#         newelle_settings: NewelleSettings,
+#     ) -> bool:
+#         """Invalidate changed extension handlers and preserve unrelated ones.
+#
+#         Returns True when one of the selected handlers had to be recreated.
+#         """
+#         affected = {
+#             category: set(old_contributions.get(category, set()))
+#             | set(new_contributions.get(category, set()))
+#             for category in ExtensionLoader._HANDLER_CONTRIBUTION_METHODS
+#         }
+#         selected = {
+#             "llm": {
+#                 newelle_settings.language_model,
+#                 newelle_settings.secondary_language_model,
+#             },
+#             # "tts": {newelle_settings.tts_program},  # 已剥离：TTS 组件
+#             "stt": {
+#                 newelle_settings.stt_engine,
+#                 newelle_settings.secondary_stt_engine,
+#             },
+#             "memory": {newelle_settings.memory_model},
+#             "embedding": {newelle_settings.embedding_model},
+#             "rag": {newelle_settings.rag_model},
+#             "websearch": {newelle_settings.websearch_model},
+#             "image_generator": {newelle_settings.image_generator},
+#         }
+#         active_changed = any(
+#             affected[category] & keys for category, keys in selected.items()
+#         )
+#
+#         invalidated = []
+#         invalidated_ids = set()
+#         for cache_key, handler in list(self.handlers.items()):
+#             key, category, _secondary = cache_key
+#             if key not in affected.get(category, set()):
+#                 continue
+#             self.handlers.pop(cache_key, None)
+#             if id(handler) not in invalidated_ids:
+#                 invalidated.append(handler)
+#                 invalidated_ids.add(id(handler))
+#
+#         # for key in affected["interface"]:
+#         #     interface = self.interfaces.pop(key, None)
+#         #     if interface is not None and id(interface) not in invalidated_ids:
+#         #         invalidated.append(interface)
+#         #         invalidated_ids.add(id(interface))
+#
+#         for handler in invalidated:
+#             try:
+#                 # if isinstance(handler, Interface):
+#                 #     handler.stop()
+#                 # else:
+#                 #     handler.destroy()
+#                 handler.destroy()
+#             except Exception as error:
+#                 print(f"Error disposing extension handler: {error}")
+#
+#         if active_changed:
+#             self.select_handlers(newelle_settings)
+#         else:
+#             # if affected["interface"]:
+#             #     self.refresh_interfaces()
+#             self.extensionloader.set_handlers(
+#                 self.llm,
+#                 self.stt,
+#                 # self.tts,  # 已剥离：TTS 组件
+#                 self.secondary_llm,
+#                 self.embedding,
+#                 self.rag,
+#                 self.memory,
+#                 self.websearch,
+#             )
+#         return active_changed
+#
     def set_error_func(self, func):
         def async_set():
             self.handlers_cached.acquire()
@@ -4853,8 +4939,9 @@ class HandlersManager:
                 #     return AVAILABLE_INTERFACES
                 case "image_generator":
                     return AVAILABLE_IMAGE_GENERATORS
-                case "extension":
-                    return self.extensionloader.extensionsmap
+                # 已剥离：扩展功能
+                # case "extension":
+                #     return self.extensionloader.extensionsmap
                 case _:
                     raise Exception("Unknown constants")
         else:
@@ -4876,8 +4963,9 @@ class HandlersManager:
             #     return "interface"
             elif constants == AVAILABLE_IMAGE_GENERATORS:
                 return "image_generator"
-            elif constants == self.extensionloader.extensionsmap:
-                return "extension"
+            # 已剥离：扩展功能
+            # elif constants == self.extensionloader.extensionsmap:
+            #     return "extension"
             else:
                 raise Exception("Unknown constants")
 
@@ -4918,10 +5006,11 @@ class HandlersManager:
         #     model = constants[key]["class"](self.settings, self.directory)
         elif constants == AVAILABLE_IMAGE_GENERATORS:
             model = constants[key]["class"](self.settings, self.directory)
-        elif constants == self.extensionloader.extensionsmap:
-            model = self.extensionloader.extensionsmap[key]
-            if model is None:
-                raise Exception("Extension not found")
+        # 已剥离：扩展功能
+        # elif constants == self.extensionloader.extensionsmap:
+        #     model = self.extensionloader.extensionsmap[key]
+        #     if model is None:
+        #         raise Exception("Extension not found")
         else:
             raise Exception("Unknown constants")
         self.handlers[cache_key] = model
@@ -4946,8 +5035,9 @@ class HandlersManager:
             return AVAILABLE_STT
         elif issubclass(type(handler), LLMHandler):
             return AVAILABLE_LLMS
-        elif issubclass(type(handler), NewelleExtension):
-            return self.extensionloader.extensionsmap
+        # 已剥离：扩展功能
+        # elif issubclass(type(handler), NewelleExtension):
+        #     return self.extensionloader.extensionsmap
         elif issubclass(type(handler), MemoryHandler):
             return AVAILABLE_MEMORIES
         elif issubclass(type(handler), EmbeddingHandler):

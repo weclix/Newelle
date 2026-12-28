@@ -59,7 +59,7 @@ class SubagentsPage(Adw.PreferencesPage):
         self.group = Adw.PreferencesGroup(
             title=_("Subagents"),
             description=_(
-                "Create focused agents with their own prompt, tools, skills, and model"
+                "Create focused agents with their own prompt, tools, and model"
             ),
         )
         self.add_button = Gtk.Button(
@@ -115,7 +115,8 @@ class SubagentsPage(Adw.PreferencesPage):
         name = _definition_value(definition, "name", identifier)
         description = _definition_value(definition, "description", "")
         tools = _definition_value(definition, "tools", []) or []
-        skills = _definition_value(definition, "skills", []) or []
+        # 已剥离：skills 功能
+        # skills = _definition_value(definition, "skills", []) or []
         provider = _definition_value(definition, "provider")
         model = _definition_value(definition, "model")
         use_secondary_model = bool(
@@ -138,10 +139,15 @@ class SubagentsPage(Adw.PreferencesPage):
             if not provider and not use_secondary_model
             else _("provider default")
         )
-        summary = _("{provider} · {tools} tools · {skills} skills").format(
+        # 已剥离：skills 功能
+        # summary = _("{provider} · {tools} tools · {skills} skills").format(
+        #     provider=provider_title,
+        #     tools=len(tools),
+        #     skills=len(skills),
+        # )
+        summary = _("{provider} · {tools} tools").format(
             provider=provider_title,
             tools=len(tools),
-            skills=len(skills),
         )
 
         subtitle = f"{description}\n{summary}" if description else summary
@@ -183,8 +189,12 @@ class SubagentsPage(Adw.PreferencesPage):
         row.add_row(
             Adw.ActionRow(
                 title=_("Capabilities"),
-                subtitle=_("{tools} tools, {skills} skills").format(
-                    tools=len(tools), skills=len(skills)
+                # 已剥离：skills 功能
+                # subtitle=_("{tools} tools, {skills} skills").format(
+                #     tools=len(tools), skills=len(skills)
+                # ),
+                subtitle=_("{tools} tools").format(
+                    tools=len(tools)
                 ),
             )
         )
@@ -303,7 +313,8 @@ class SubagentEditorDialog(Adw.PreferencesDialog):
                 _definition_value(self.existing, "include_agents_md", False)
             ),
             "tools": set(_definition_value(self.existing, "tools", []) or []),
-            "skills": set(_definition_value(self.existing, "skills", []) or []),
+            # 已剥离：skills 功能
+            # "skills": set(_definition_value(self.existing, "skills", []) or []),
             "provider": _definition_value(self.existing, "provider"),
             "model": _definition_value(self.existing, "model"),
             "use_secondary_model": bool(
@@ -331,7 +342,8 @@ class SubagentEditorDialog(Adw.PreferencesDialog):
             _("Prompt"), "question-round-outline-symbolic", "prompt"
         )
         self.tools_page = self._add_page(_("Tools"), "tools-symbolic", "tools")
-        self.skills_page = self._add_page(_("Skills"), "skills-symbolic", "skills")
+        # 已剥离：skills 功能
+        # self.skills_page = self._add_page(_("Skills"), "skills-symbolic", "skills")
         self.model_page = self._add_page(
             _("Model"), "brain-augemnted-symbolic", "model"
         )
@@ -339,14 +351,16 @@ class SubagentEditorDialog(Adw.PreferencesDialog):
         self._build_general()
         self._build_prompt()
         self._build_tools()
-        self._build_skills()
+        # 已剥离：skills 功能
+        # self._build_skills()
         self._build_model()
         if not self.read_only:
             for page in (
                 self.general_page,
                 self.prompt_page,
                 self.tools_page,
-                self.skills_page,
+                # 已剥离：skills 功能
+                # self.skills_page,
                 self.model_page,
             ):
                 self._build_actions(page)
@@ -472,31 +486,35 @@ class SubagentEditorDialog(Adw.PreferencesDialog):
         for name in sorted(self.working["tools"] - available_names):
             group.add(self._missing_capability_row(name, "tools"))
 
-    def _build_skills(self):
-        group = Adw.PreferencesGroup(
-            title=_("Skills"),
-            description=_("Choose which skill instructions are available"),
-        )
-        self.skills_page.add(group)
-        skill_manager = getattr(self.controller, "skill_manager", None)
-        skills = list(skill_manager.skills.values()) if skill_manager else []
-        available_names = {skill.name for skill in skills}
-        if not skills:
-            group.add(Adw.ActionRow(title=_("No skills available")))
-        else:
-            for skill in skills:
-                group.add(self._capability_row(skill, "skills"))
-        for name in sorted(self.working["skills"] - available_names):
-            group.add(self._missing_capability_row(name, "skills"))
+    # 已剥离：skills 功能
+    # def _build_skills(self):
+    #     group = Adw.PreferencesGroup(
+    #         title=_("Skills"),
+    #         description=_("Choose which skill instructions are available"),
+    #     )
+    #     self.skills_page.add(group)
+    #     skill_manager = getattr(self.controller, "skill_manager", None)
+    #     skills = list(skill_manager.skills.values()) if skill_manager else []
+    #     available_names = {skill.name for skill in skills}
+    #     if not skills:
+    #         group.add(Adw.ActionRow(title=_("No skills available")))
+    #     else:
+    #         for skill in skills:
+    #             group.add(self._capability_row(skill, "skills"))
+    #     for name in sorted(self.working["skills"] - available_names):
+    #         group.add(self._missing_capability_row(name, "skills"))
 
     def _capability_row(self, item, target):
         key = item.name
-        if target == "tools":
-            title = item.title
-            icon_name = item.icon_name or "tools-symbolic"
-        else:
-            title = item.name
-            icon_name = "skills-symbolic"
+        # 已剥离：skills 功能
+        # if target == "tools":
+        #     title = item.title
+        #     icon_name = item.icon_name or "tools-symbolic"
+        # else:
+        #     title = item.name
+        #     icon_name = "skills-symbolic"
+        title = item.title
+        icon_name = item.icon_name or "tools-symbolic"
         row = Adw.ActionRow(title=title, subtitle=getattr(item, "description", ""))
         row.add_prefix(Gtk.Image(icon_name=icon_name))
         toggle = Gtk.Switch(
@@ -511,7 +529,9 @@ class SubagentEditorDialog(Adw.PreferencesDialog):
         return row
 
     def _missing_capability_row(self, name, target):
-        kind = _("tool") if target == "tools" else _("skill")
+        # 已剥离：skills 功能
+        # kind = _("tool") if target == "tools" else _("skill")
+        kind = _("tool")
         row = Adw.ActionRow(
             title=_("{} (unavailable)").format(name),
             subtitle=_(
@@ -774,7 +794,7 @@ class SubagentEditorDialog(Adw.PreferencesDialog):
             "system_prompt": self.working["system_prompt"],
             "include_agents_md": self.working["include_agents_md"],
             "tools": sorted(self.working["tools"]),
-            "skills": sorted(self.working["skills"]),
+            # "skills": sorted(self.working["skills"]),  # 已剥离：skills 功能
             "provider": self.working["provider"],
             "model": self.working["model"],
             "use_secondary_model": self.working["use_secondary_model"],

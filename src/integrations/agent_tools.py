@@ -133,10 +133,11 @@ class AgentToolsIntegration(NewelleExtension):
                 "minLength": 1,
                 "description": "Legacy inline comma-separated tool names.",
             },
-            "skills": {
-                "type": "string",
-                "description": "Legacy inline comma-separated skill names.",
-            },
+            # 已剥离：skills 功能
+            # "skills": {
+            #     "type": "string",
+            #     "description": "Legacy inline comma-separated skill names.",
+            # },
         }
         return {
             "type": "object",
@@ -198,7 +199,7 @@ class AgentToolsIntegration(NewelleExtension):
         session_id: str = "",
         system_prompt: str = "",
         tools: str = "",
-        skills: str = "",
+        skills: str = "",  # 已剥离：skills 功能（保留参数以兼容旧会话参数）
         tool_uuid=None,
         chat_id=None,
     ):
@@ -248,7 +249,7 @@ class AgentToolsIntegration(NewelleExtension):
                     session_id=session_id or None,
                     system_prompt=system_prompt or None,
                     tools=tools,
-                    skills=skills,
+                    # skills=skills,  # 已剥离：skills 功能
                     on_message=on_message,
                     on_tool_result=on_tool_result,
                     stop_event=stop_event,
@@ -300,7 +301,7 @@ class AgentToolsIntegration(NewelleExtension):
         session_id: str = "",
         system_prompt: str = "",
         tools: str = "",
-        skills: str = "",
+        skills: str = "",  # 已剥离：skills 功能（保留参数以兼容旧会话恢复）
         chat_id=None,
     ):
         output = self._stored_tool_output(tool_uuid, chat_id)
@@ -510,10 +511,11 @@ class AgentToolsIntegration(NewelleExtension):
             available = ", ".join(mm.get_modes().keys())
             result.set_output(f"Error: mode '{mode}' not found. Available modes: {available}")
             return result
-        # Propagate skill overrides and rebuild prompts/tools so the next run
-        # uses the new mode. Mirrors ModeButton._on_mode_activated.
+        # Rebuild prompts/tools so the next run uses the new mode.
+        # Mirrors ModeButton._on_mode_activated.
         active = mm.get_active_mode()
-        self.controller.skill_manager.set_mode_overrides(active.get("skills", {}))
+        # 已剥离：skills 功能
+        # self.controller.skill_manager.set_mode_overrides(active.get("skills", {}))
         self.controller.update_settings()
         # Refresh every tab's Mode switcher so the UI reflects the new mode.
         try:
@@ -641,7 +643,7 @@ class AgentToolsIntegration(NewelleExtension):
             Tool(
                 name="switch_mode",
                 description=(
-                    "Switch the assistant to a different mode. Modes change which tools, skills and prompts are active. "
+                    "Switch the assistant to a different mode. Modes change which tools and prompts are active. "
                     "Use this when the user asks to change mode or when another mode is better suited to the task."
                 ),
                 func=self._switch_mode,

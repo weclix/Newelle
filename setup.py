@@ -20,7 +20,8 @@ SYSTEM_DATA = GENERATED / "system"  # installed under <prefix>/share
 EXCLUDED_MODULES = {
     "newelle.divergence",
     "newelle.vision",
-    "newelle.handlers.memory.llamaindex_memory_handler",
+    # 已剥离：记忆实现（文件已删除，无需再排除）
+    # "newelle.handlers.memory.llamaindex_memory_handler",
 }
 
 

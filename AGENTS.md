@@ -6,9 +6,184 @@ Newelle 是一个 Linux 桌面 AI 助手应用，使用 Python + GTK4 开发，�
 
 - **构建系统**：setuptools（`pyproject.toml` + `setup.py`），不使用 meson
 - **源码目录**：`src/`（打包为 `newelle` 包，`package_dir={"newelle": "src"}`）
-- **核心模块**：`controller.py`、`main.py`、`window.py`、`modes.py`、`skills.py`、`tools.py`、`extensions.py`、`ui_controller.py`
+- **核心模块**：`controller.py`、`main.py`、`window.py`、`modes.py`、`tools.py`、`extensions.py`、`ui_controller.py`（原 `skills.py` 已随 skills 功能剥离删除）
 
-## 当前变更记录（2026-12-24）
+## 当前变更记录（2026-12-25，skills 功能剥离）
+
+### 变更主题：剥离 Agent Skills 功能
+
+移除 Agent Skills 功能（`SKILL.md` 发现/激活、技能市场、技能编辑器、技能设置页、模式与子代理中的技能字段、`activate_skill` 工具、`{SKILLS}` 提示变量与 `skills-settings` 设置）。所有引用按既定剥离模式注释保留（`# 已剥离：skills 功能`）。
+
+#### 已删除的功能文件（8 个）
+
+| 文件 | 说明 |
+|------|------|
+| `src/skills.py` | `Skill` 与 `SkillManager`（`SKILL.md` 发现/解析/激活） |
+| `src/integrations/skills.py` | `SkillsIntegration`（`activate_skill` 工具、`/skill` 命令与技能卡片） |
+| `src/integrations/skill_editor.py` | `SkillEditorIntegration`（画布技能编辑器与实时上下文快照） |
+| `src/ui/skill_creator.py` | `SkillCreatorView`、`SkillEditorWindow` 等技能创建/编辑 UI |
+| `src/ui/skills_catalog.py` | 技能市场（SkillsMP/GitHub 下载安装） |
+| `src/ui/widgets/skill.py` | `SkillWidget`（聊天中的技能激活卡片） |
+| `src/ui/widgets/skill_editor_mini_app.py` | `SkillEditorMiniApp`（画布标签页编辑器） |
+| `data/icons/skills-symbolic.svg` | 技能图标 |
+
+#### 已修改的文件
+
+| 文件 | 变更内容 |
+|------|----------|
+| `src/constants.py` | 注释 `SkillsIntegration`/`SkillEditorIntegration` 导入与 `AVAILABLE_INTEGRATIONS` 条目；注释 `PROMPTS["skills"]` 与 `AVAILABLE_PROMPTS` 的 `skills` 条目；`SETTINGS_GROUPS["tools"]` 移除 `skills-settings` |
+| `src/controller.py` | 注释 `SkillManager` 导入、`skill_manager` 初始化与 `set_mode_overrides`、请求上下文的 `skill_manager`、`skills_path`/`_build_skills_dirs`、目录创建、`ReloadType.TOOLS` 与 `load_integrations` 的技能同步、`get_variable("skills_available")`、`skills_settings` 读取与比较；`get_variable`/`_get_prompt_formatter`/`_build_tool_system_prompt`/`run_llm_with_tools` 移除 `skill_manager` 参数；注释 `{SKILLS}` 与 `skills_integration` 绑定/恢复 |
+| `src/modes.py` | `DEFAULT_MODES`、`ModeManager._build_mode`/`_normalize_mode` 移除 `skills` 字段；`create_mode`/`update_mode` 移除 `skills` 参数；注释 `get_skill_override`/`resolve_skill_enabled`；`get_override` 不再接受 `skill`/`skills`；`MODE_ICON_CHOICES` 移除 `skills-symbolic` |
+| `src/subagents.py` | `CANONICAL_FIELDS` 与 `normalize_subagent_definition` 移除 `skills` |
+| `src/subagent_runtime.py` | `create_snapshot`/`run_turn` 移除 `skills` 参数与快照 `skills` 字段；移除快照技能校验、`activate_skill` 子代理注入、技能目录与技能提示渲染、scoped `skills_available`/`skills` 变量 |
+| `src/integrations/agent_tools.py` | `run_subagent` schema 移除 `skills` 属性；`_run_subagent`/`_restore_subagent` 保留被忽略的 `skills` 兼容参数；`_switch_mode` 移除技能覆盖同步，描述去掉 skills |
+| `src/ui/settings.py` | 注释 `SkillsPage`、导航项、`PROFILE_PAGE_GROUPS["Skills"]`、`on_navigation_row_selected` 的技能分支、`ensure_skills_page_initialized` 与整个技能设置区（约 350 行） |
+| `src/ui/settings_search.py` | 移除 `ensure_skills_page_initialized` 调用 |
+| `src/ui/subagents.py` | 移除技能数量摘要/能力页、`working["skills"]` 与保存字段；移除 `_build_skills` 与技能图标分支 |
+| `src/ui/widgets/chat_history.py` | 注释 `SkillWidget` 导入、`_add_skill_message` 与两处 `Console`+`skill_name` 分支（消息加载与懒加载） |
+| `src/ui/widgets/__init__.py` | 注释 `SkillWidget` 导入与 `__all__` 条目 |
+| `src/ui/widgets/mode_editor.py` | 移除 Skills 页、`_build_skills_group`、`working["skills"]`、保存字段与技能覆盖同步 |
+| `src/ui/widgets/mode_switcher.py`、`src/ui/widgets/chat_tab.py` | 移除模式切换时的 `set_mode_overrides` 调用 |
+| `src/workspaces.py` | 注释工作区切换/应用时的 `skill_manager` 目录刷新与模式覆盖同步 |
+| `src/utility/replacehelper.py` | 注释 `ReplaceHelper.get_skills_catalog` 与 `{SKILLS}` 替换；`replace_variables_dict` 移除 `skills` 参数与 `{SKILLS}` 返回值 |
+| `src/utility/download_manager.py`、`src/ui/downloads.py` | 注释 `DownloadKind.SKILL`、图标映射与空列表文案中的 skill |
+| `src/ui/workspaces.py` | 工作区路径说明去掉 project skills；图标候选中去掉 `skills-symbolic` |
+| `data/io.github.qwersyk.Newelle.gschema.xml` | XML 注释 `skills-settings` 键 |
+
+#### 保留内容
+
+- `modes.py` 的 tools/prompts/subagents 覆盖、`SubagentManager`/`SubagentSessionRuntime` 其余功能与子代理 UI 保留
+- `src/extensions.py` 的 `NewelleExtension`/`ExtensionLoader` 与其余内置集成保留
+- `_run_subagent`/`_restore_subagent` 的 `skills` 参数保留但被忽略，避免旧聊天记录恢复时 `TypeError`
+- 历史 `skills-settings` dconf 值与 `~/.config/Newelle/skills`、项目 `.newelle/skills`、`.agents/skills` 目录不再读取/创建，未清理
+
+#### 已知行为变化
+
+- 不再发现/加载 `SKILL.md`，不再提供 `activate_skill` 工具、`/skill` 命令与技能激活卡片
+- 技能设置页（安装/市场/创建）、技能编辑器（设置内、画布标签、独立窗口）与相关入口全部移除
+- 模式与子代理不再支持技能分配/覆盖；已保存模式中的 `skills` 字段会被规范化丢弃，子代理保存时不再写入 `skills`
+- 旧聊天中的技能激活消息（`User == "Console"` 且含 `skill_name`）不再渲染为卡片（按普通空行跳过）
+- `replace_variables_dict` 不再提供 `{SKILLS}`，自定义提示中的 `{SKILLS}` 保持字面量
+- 下载中心不再显示 skill 类型；`skills-symbolic` 图标不再随包安装
+
+#### 验证结果
+
+- ✅ `python3 -m compileall -q src`、`glib-compile-schemas --strict --dry-run data` 通过
+- ✅ AST/行为检查：被删除模块均 `ModuleNotFoundError`；`PROMPTS`/`AVAILABLE_PROMPTS`/`AVAILABLE_INTEGRATIONS`/`SETTINGS_GROUPS` 无 skills；`ModeManager`/`SubagentManager`/`SubagentSessionRuntime`/`ReplaceHelper`/`DownloadKind` 与 controller/settings/subagents/chat_history/mode_editor 等行为符合预期
+- ✅ 用占位 `gi`/`httpx2`/`pylatexenc`/`pyaudio` 注入的 `.venv/bin/python` 导入 `modes`、`subagents`、`utility.replacehelper`、`utility.download_manager`、`constants`、`controller`、`subagent_runtime`、`integrations.agent_tools`、`workspaces`、`ui.subagents`、`ui.settings`、`ui.settings_search`、`ui.downloads`、`ui.workspaces`、`ui.widgets`、`ui.widgets.mode_editor/mode_switcher/chat_tab/chat_history` 全部成功
+- ✅ 已清理被删除模块的 `__pycache__`
+- ❌ 本机缺少 GTK4 typelibs 且 venv 缺依赖，无法启动 GUI 实测
+
+---
+
+## 当前变更记录（2026-12-25，扩展功能剥离）
+
+### 变更主题：剥离第三方扩展功能（Extensions）
+
+移除用户可安装的第三方扩展（Extensions）功能，包括扩展加载、扩展市场、扩展设置页、扩展贡献钩子与扩展安装入口。所有引用按既定剥离模式注释保留（`# 已剥离：扩展功能`）。内置集成（integrations）继续通过 `ExtensionLoader` / `NewelleExtension` 运行，不受影响。
+
+#### 已删除的功能文件（3 个）
+
+| 文件 | 说明 |
+|------|------|
+| `src/ui/extension.py` | `ExtensionPage`（扩展管理页）与 `Extension` 窗口；工作区中此前已删除 |
+| `src/ui/extensions_catalog.py` | 扩展市场与扩展文件下载/安装辅助函数；本次删除 |
+| `data/images/extension.svg` | 首页扩展卡片插图；工作区中此前已删除 |
+
+#### 已修改的文件
+
+| 文件 | 变更内容 |
+|------|----------|
+| `src/extensions.py` | **保留** `NewelleExtension` 与 `ExtensionLoader` 作为内置集成框架；注释掉扩展贡献钩子（`get_llm_handlers`/`get_stt_handlers`/`get_memory_handlers`/`get_embedding_handlers`/`get_rag_handlers`/`get_websearch_handlers`/`get_image_generator_handlers`/`get_additional_prompts`/`get_subagents`/`get_modes`）、`validate_subagent_contributions`、`on_uninstall`、`extensions-settings`/`filemap`、贡献检测、`load_extensions` 以及扩展管理/注册方法（`add_handlers`/`add_prompts`/`add_modes`/`remove_*`/`add_extension`/`remove_extension`/`get_extension_by_id`/`enable`/`disable`/`save_settings`/`check_validity` 等）；保留 `load_integrations`、`get_extensions`/`get_enabled_extensions`、`set_ui_controller`、`set_handlers`、`add_tools`、`get_commands`、`preprocess_history`/`postprocess_history`、`get_add_tab_buttons`、`codeblocks` |
+| `src/controller.py` | 注释 `NewelleExtension` 导入、`ReloadType.EXTENSIONS`、`load_extensions`/`reload_extensions`/`set_extensionsloader`、`extension_path`/`extensions_settings`、`self.extensionloader` 的 handlers/tools/commands/preprocess/postprocess 调用；`HandlersManager` 移除 `extensionloader` 参数；`load_integrations` 以 `extensions_cache` 占位 `extension_dir`；保留 `integrationsloader` 全部路径 |
+| `src/window.py` | 注释 `self.extensionloader` 赋值、扩展 add-tab 按钮、`group == "extensions"` 分支与 `_batch_reload` 的 `ReloadType.EXTENSIONS` 处理 |
+| `src/subagents.py` | 剥离扩展子代理：`EXTENSION_ID_PREFIX`、`ReadOnlySubagentError`、`SubagentManager` 的 `extension_loader` 参数、`_extension_subagents`、`reload_extensions` 以及扩展归属只读检查；用户子代理功能保留 |
+| `src/modes.py` | 注释 `ModeManager.add_modes`（仅用于扩展模式贡献） |
+| `src/ui/settings.py` | 注释 `ExtensionPage` 导入/页面/导航项、`PROFILE_PAGE_GROUPS["Extensions"]`、`extensionloader` 与 `refresh_extension_resources`；MCP 应用目录描述去掉 “install an extension” |
+| `src/ui_controller.py` | 注释 `UIController.refresh_extension_resources` 与 `HeadlessController.refresh_extension_resources`，类文档改为面向 integrations |
+| `src/main.py` | 注释 `extension` action 注册与 `extension_action` 方法 |
+| `src/ui/presentation.py` | 注释首页 “Extensions” 卡片（含 `extension.svg` 引用） |
+| `src/ui/widgets/chat_history.py` | 注释占位提示中的 “Check out our Extensions!” 项 |
+| `src/ui/widgets/message.py` | codeblocks 仅合并 `integrationsloader.codeblocks`，移除 `extensionloader.codeblocks` |
+| `src/ui/mcp_catalog.py` | 注释扩展下载配置/校验/安装 UI 相关函数（`_get_extension_config`、`_validate_extension_config`、`_extension_filename`、`_download_extension`、`_show_extension_setup`、`_install_extension`、`_finish_extension_install`、`_is_extension_installed`）及 `extensions_catalog` 导入；`_is_extension_application` 保留为过滤判断；`validate_catalog` 跳过扩展条目，应用列表过滤扩展条目；MCP 连接流程不变 |
+| `src/constants.py` | 注释 `SETTINGS_GROUPS["extensions"]`（移除 `extensions-settings` 设置组） |
+| `src/utility/download_manager.py` | 注释 `DownloadKind.EXTENSION` |
+| `src/ui/downloads.py` | 注释 `DownloadKind.EXTENSION` 图标映射，下载为空提示去掉 “extension” |
+| `data/io.github.qwersyk.Newelle.gschema.xml` | XML 注释 `extensions-settings` 键（按 TTS 剥离先例） |
+| `src/newelle.gresource.xml` | XML 注释已删除的 `images/extension.svg` 资源条目 |
+| `po/POTFILES` | 注释 `src/ui/extension.py` 条目 |
+
+#### 保留内容
+
+- `NewelleExtension` 基类及 `ExtensionLoader` 的内置集成加载路径（`AVAILABLE_INTEGRATIONS`：`WebsiteReader`、`WebsearchIntegration`、`MermaidIntegration`、`MCPIntegration`、`SkillsIntegration`、`SkillEditorIntegration`、`DefaultToolsIntegration`、`AgentToolsIntegration`、`FileEditingIntegration`、`TodoListIntegration`）
+- `extensions_cache` 目录继续作为集成缓存目录（`extension_path` 属性仍存在于集成实例上）
+- `src/vision.py`、`src/divergence.py` 本就位于 `setup.py` 的 `EXCLUDED_MODULES`，未恢复、未打包
+- 子代理 UI/运行时的 `source`/`read_only`/`extension_id` 元数据读取逻辑保留（扩展子代理已不再产生，恒为用户/空）
+
+#### 已知行为变化
+
+- 不再从 `~/.config/Newelle/extensions` 加载 `.py` 扩展；扩展设置页、扩展市场、首页扩展卡片、聊天占位提示扩展入口、`app.extension` action 均已移除
+- MCP 应用目录会跳过/过滤扩展条目（远端目录若含 `type: extension` 条目仍可通过校验，但不会展示或提供安装）
+- 用户不再能通过 MCP 目录安装扩展；MCP 服务器连接流程不变
+- 历史 `extensions-settings` dconf 值与 `~/.config/Newelle/extensions` 目录不再被读取，未清理
+- 用户子代理与 modes 正常；扩展子代理与扩展 modes 不再出现
+
+#### 验证结果
+
+- ✅ `python3 -m compileall -q src`、`python3 -m py_compile setup.py` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ `glib-compile-resources --sourcedir=src --generate-dependencies src/newelle.gresource.xml` 通过
+- ✅ `data/mcp_servers.json` JSON 解析通过
+- ✅ AST 检查：被剥离函数不存在、保留入口（`_queue_scroll_to_catalog`/`_build_field_row`/`_is_server_connected` 等）存在
+- ✅ 用占位 `gi`/`httpx2` 注入的 `.venv/bin/python` 导入 `newelle.extensions`、`controller`、`window`、`ui.settings`、`ui_controller`、`ui.mcp_catalog`、`ui.downloads`、`ui.presentation`、`ui.widgets.message`、`ui.widgets.chat_history`、`main`、`constants`、`modes`、`subagents`、`subagent_runtime`、`ui.subagents` 全部成功
+- ✅ `ExtensionLoader` 功能测试：`load_integrations` 正常注册集成与 codeblocks；被剥离的方法/属性均不存在；`NewelleExtension` 保留集成所需方法
+- ✅ `SubagentManager` 用户子代理创建/更新/删除测试通过；`DownloadKind` 无 `EXTENSION`；`SETTINGS_GROUPS` 无 `extensions`；`ReloadType` 无 `EXTENSIONS`
+- ✅ `mcp_catalog.validate_catalog` 对含扩展条目的目录返回成功且 `_is_extension_application` 正确识别过滤目标
+- ❌ 本机缺少 GTK4 typelibs 且 venv 缺依赖，无法完整启动 GUI 实测
+
+---
+
+## 当前变更记录（2026-12-24，记忆实现剥离）
+
+### 变更主题：剥离 UserSummaryHandler / AgenticMemoryHandler / LlamaIndexMemoryHandler
+
+剥离 `UserSummaryHandler`（User Summary）、`AgenticMemoryHandler`（Agentic Memory）与 `LlamaIndexMemoryHandler`（Semantic Memory）三个记忆实现，仅保留 `LongTermMemoryHandler`（`long_term_memory`）。所有引用按既定剥离模式注释保留（`# 已剥离：记忆实现`），保证可逆性。
+
+#### 已删除的功能文件（3 个）
+
+| 文件 | 说明 |
+|------|------|
+| `src/handlers/memory/user_summary_handler.py` | `UserSummaryHandler`（key `user-summary`） |
+| `src/handlers/memory/agentic_memory_handler.py` | `AgenticMemoryHandler`（key `agentic_memory_handler`） |
+| `src/handlers/memory/llamaindex_memory_handler.py` | `LlamaIndexMemoryHandler`（key `llamaindex`） |
+
+#### 已修改的文件（4 个）
+
+| 文件 | 变更内容 |
+|------|----------|
+| `src/handlers/memory/__init__.py` | 注释三个导入与 `__all__` 条目，`__all__` 仅剩 `MemoryHandler`、`LongTermMemoryHandler` |
+| `src/constants.py` | import 改为仅 `LongTermMemoryHandler`；`AVAILABLE_MEMORIES` 注释 `user-summary`（新）与 `agentic_memory_handler` 条目，`llamaindex` 维持原注释 |
+| `po/POTFILES` | 注释 `src/handlers/memory/user_summary_handler.py` 条目（另两个文件本就不在列表） |
+| `setup.py` | `EXCLUDED_MODULES` 中注释 `newelle.handlers.memory.llamaindex_memory_handler`（文件已删除） |
+
+#### 保留内容
+
+- `memory_handler.py`、`memory_store.py`、`long_term_memory_handler.py`、`ui/widgets/memory_mini_app.py` 保留
+- `memory-model` gschema 默认值本就是 `long_term_memory`，无需修改
+- 已选被剥离记忆的用户由 `HandlersManager.fix_handlers_integrity` 回退到 `list(AVAILABLE_MEMORIES.keys())[0]`（即 `long_term_memory`）
+- 历史设置项（dconf 中的 `user_summary`、`seen_messages` 等）不再被读取，未清理
+
+#### 验证结果
+
+- ✅ `python3 -m compileall -q src`、`python3 -m py_compile setup.py` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ AST 检查：`AVAILABLE_MEMORIES` 仅含 `long_term_memory`；`src`、`data`、`setup.py` 等无残留非注释引用
+- ✅ 用占位 `gi` 注入的 `.venv/bin/python` 导入 `newelle.handlers.memory` 成功，`__all__` 为 `['MemoryHandler', 'LongTermMemoryHandler']`，三个被删模块均 `ModuleNotFoundError`
+- ⚠️ 本机缺少 GTK4 typelibs 且 venv 缺 `pylatexenc` 等依赖，无法完整导入 `constants`/`controller`/`window`；未启动 GUI 实测
+
+---
+
+## 变更记录（2026-12-24）
 
 ### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 的 `dev` 分支至 `6fca4ab`
 
@@ -1159,6 +1334,8 @@ python -m build
 - 被剥离的 TTS 引擎引用同样以注释形式保留（`#` 前缀），便于后续恢复
 - 被剥离的 STT 引擎引用同样以注释形式保留（`#` 前缀），便于后续恢复
 - 被剥离的图片生成引擎引用同样以注释形式保留（`#` 前缀），便于后续恢复
+- 被剥离的记忆实现（UserSummaryHandler / AgenticMemoryHandler / LlamaIndexMemoryHandler）引用同样以注释形式保留（`#` 前缀），便于后续恢复
+- 被剥离的扩展功能引用（扩展加载/市场/设置页/贡献钩子）同样以注释形式保留（`#` 前缀），便于后续恢复；`NewelleExtension` 与 `ExtensionLoader` 仍作为内置集成框架保留
 - 被剥离的 Flatpak 引用同样以注释形式保留（`#` 前缀），便于后续恢复
 - `po/` 目录下的 `.po` 翻译文件仍可能包含已删除文件的路径引用，这些是自动生成文件，重新构建时会更新
 - 若需恢复某个提供商/模型/引擎，需同时恢复其功能文件、`constants.py` 条目及 `__init__.py` 导入（meson 已剥离，无需再改 `meson.build`；若该文件在 `setup.py` 的 `EXCLUDED_MODULES` 中需移除）

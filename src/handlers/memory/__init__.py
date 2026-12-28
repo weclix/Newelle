@@ -1,9 +1,12 @@
 from .memory_handler import MemoryHandler
-from .user_summary_handler import UserSummaryHandler
-# 已剥离：LlamaIndex 长期记忆
+# 已剥离：记忆实现（UserSummaryHandler / AgenticMemoryHandler / LlamaIndexMemoryHandler）
+# from .user_summary_handler import UserSummaryHandler
 # from .llamaindex_memory_handler import LlamaIndexMemoryHandler
-from .agentic_memory_handler import AgenticMemoryHandler
+# from .agentic_memory_handler import AgenticMemoryHandler
 from .long_term_memory_handler import LongTermMemoryHandler
 
-__all__ = ["MemoryHandler", "UserSummaryHandler", "AgenticMemoryHandler", "LongTermMemoryHandler"]
-# __all__ += ["LlamaIndexMemoryHandler"]  # 已剥离：LlamaIndex 长期记忆
+__all__ = ["MemoryHandler", "LongTermMemoryHandler"]
+# 已剥离：记忆实现
+# __all__ += ["UserSummaryHandler"]
+# __all__ += ["AgenticMemoryHandler"]
+# __all__ += ["LlamaIndexMemoryHandler"]

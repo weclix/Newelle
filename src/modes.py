@@ -7,18 +7,19 @@ touching the active profile. It is composed of:
 - ``icon``         : a GTK symbolic icon name (see ``DEFAULT_MODE_ICON``).
 - ``tools``        : mapping ``tool_name -> state`` describing how each tool is
   affected relative to the current profile.
-- ``skills``       : mapping ``skill_name -> state`` describing how each skill is
-  affected relative to the current profile.
+# 已剥离：skills 功能（移除 skills 字段说明）
+# - ``skills``       : mapping ``skill_name -> state`` describing how each skill is
+#   affected relative to the current profile.
 - ``subagents``    : mapping ``subagent_id -> state`` describing which named
   subagents the main agent may launch.
 - ``prompts``      : mapping ``prompt_key -> {state, override}`` describing whether
   each prompt is enabled and, optionally, which text replaces its profile value.
 
-Each tool, skill, or prompt ``state`` is one of three values:
+Each tool or prompt ``state`` is one of three values:
 
-- ``"enable"``    : force the tool/skill on, regardless of profile settings.
-- ``"remove"``    : force the tool/skill off, regardless of profile settings.
-- ``"no_change"`` : leave the tool/skill as configured in the current profile.
+- ``"enable"``    : force the tool on, regardless of profile settings.
+- ``"remove"``    : force the tool off, regardless of profile settings.
+- ``"no_change"`` : leave the tool as configured in the current profile.
 
 Only the infrastructure is provided here; the UI is added separately.
 """
@@ -28,7 +29,7 @@ import gettext
 
 _ = gettext.gettext
 
-# Valid three-state values for tools and skills inside a mode.
+# Valid three-state values for tools inside a mode.
 ENABLE = "enable"
 REMOVE = "remove"
 NO_CHANGE = "no_change"
@@ -56,7 +57,7 @@ DEFAULT_MODES = {
         "description": _("Standard assistant behavior"),
         "icon": "chat-bubbles-text-symbolic",
         "tools": {},
-        "skills": {},
+        # "skills": {},  # 已剥离：skills 功能
         "subagents": {},
         "prompts": {},
     },
@@ -68,7 +69,7 @@ DEFAULT_MODES = {
         "tools": {
             "execute_command": REMOVE,
         },
-        "skills": {},
+        # "skills": {},  # 已剥离：skills 功能
         "subagents": {},
         # Plan Mode uses the same generic prompt override system available to
         # every other mode; there is no dedicated mode-only prompt anymore.
@@ -83,7 +84,7 @@ DEFAULT_MODES = {
         "description": _("Disable tools"),
         "icon": "system-run-symbolic",
         "tools": {},
-        "skills": {},
+        # "skills": {},  # 已剥离：skills 功能
         "subagents": {},
         "prompts": {
             "tools": {
@@ -129,7 +130,8 @@ MODE_ICON_CHOICES = (
     "bookmark-symbolic",
     "system-search-symbolic",
     "applications-science-symbolic",
-    "skills-symbolic",
+    # 已剥离：skills 功能
+    # "skills-symbolic",
     "preferences-system-symbolic",
     "system-run-symbolic",
     "utilities-terminal-symbolic",
@@ -174,7 +176,8 @@ class ModeManager:
                 "description":  "<str>",
                 "icon":         "<str>",
                 "tools":        {"<tool_name>": "<state>", ...},
-                "skills":       {"<skill_name>": "<state>", ...},
+                # 已剥离：skills 功能
+                # "skills":       {"<skill_name>": "<state>", ...},
                 "subagents":    {"<subagent_id>": "<state>", ...},
                 "prompts":      {
                     "<prompt_key>": {
@@ -223,31 +226,32 @@ class ModeManager:
     def _save_modes(self):
         self.settings.set_string("modes", json.dumps(self.modes))
 
-    def add_modes(self, modes: dict):
-        """Merge extension-provided modes into the registry.
-
-        Extension modes are added only when no mode with that name already
-        exists (so user-created modes and built-ins are never clobbered). The
-        merged result is persisted. Each value must be a mode dict (it is
-        normalized via :meth:`_normalize_mode`).
-
-        Args:
-            modes: ``{name: mode_dict}`` mapping from extensions.
-        """
-        if not isinstance(modes, dict):
-            return
-        changed = False
-        for name, data in modes.items():
-            if name in self.modes:
-                continue
-            self.modes[name] = self._normalize_mode(data)
-            changed = True
-        if changed:
-            self._save_modes()
-        # Ensure the active mode is still valid after a merge.
-        if self.active_mode not in self.modes:
-            self.set_active_mode(DEFAULT_MODE_NAME)
-
+    # 已剥离：扩展功能：扩展模式注册
+#     def add_modes(self, modes: dict):
+#         """Merge extension-provided modes into the registry.
+#
+#         Extension modes are added only when no mode with that name already
+#         exists (so user-created modes and built-ins are never clobbered). The
+#         merged result is persisted. Each value must be a mode dict (it is
+#         normalized via :meth:`_normalize_mode`).
+#
+#         Args:
+#             modes: ``{name: mode_dict}`` mapping from extensions.
+#         """
+#         if not isinstance(modes, dict):
+#             return
+#         changed = False
+#         for name, data in modes.items():
+#             if name in self.modes:
+#                 continue
+#             self.modes[name] = self._normalize_mode(data)
+#             changed = True
+#         if changed:
+#             self._save_modes()
+#         # Ensure the active mode is still valid after a merge.
+#         if self.active_mode not in self.modes:
+#             self.set_active_mode(DEFAULT_MODE_NAME)
+#
     def _load_active_mode(self):
         active = self.settings.get_string("current-mode")
         if active not in self.modes:
@@ -291,10 +295,11 @@ class ModeManager:
         tools = self._get_resolution_mode(mode_name).get("tools", {})
         return tools.get(tool_name, NO_CHANGE)
 
-    def get_skill_override(self, skill_name: str, mode_name: str | None = None) -> str:
-        """Return a mode's state for a skill (defaults to NO_CHANGE)."""
-        skills = self._get_resolution_mode(mode_name).get("skills", {})
-        return skills.get(skill_name, NO_CHANGE)
+    # 已剥离：skills 功能
+    # def get_skill_override(self, skill_name: str, mode_name: str | None = None) -> str:
+    #     """Return a mode's state for a skill (defaults to NO_CHANGE)."""
+    #     skills = self._get_resolution_mode(mode_name).get("skills", {})
+    #     return skills.get(skill_name, NO_CHANGE)
     def get_subagent_override(self, subagent_id: str) -> str:
         """Return the active mode's state for a named subagent."""
         return self.get_override("subagents", subagent_id)
@@ -308,8 +313,9 @@ class ModeManager:
         resource_map = {
             "tool": "tools",
             "tools": "tools",
-            "skill": "skills",
-            "skills": "skills",
+            # 已剥离：skills 功能
+            # "skill": "skills",
+            # "skills": "skills",
             "subagent": "subagents",
             "subagents": "subagents",
         }
@@ -336,14 +342,15 @@ class ModeManager:
             return False
         return base_enabled
 
-    def resolve_skill_enabled(self, skill_name: str, base_enabled: bool, mode_name: str | None = None) -> bool:
-        """Apply a mode's skill state to a profile-derived boolean."""
-        override = self.get_skill_override(skill_name, mode_name)
-        if override == ENABLE:
-            return True
-        if override == REMOVE:
-            return False
-        return base_enabled
+    # 已剥离：skills 功能
+    # def resolve_skill_enabled(self, skill_name: str, base_enabled: bool, mode_name: str | None = None) -> bool:
+    #     """Apply a mode's skill state to a profile-derived boolean."""
+    #     override = self.get_skill_override(skill_name, mode_name)
+    #     if override == ENABLE:
+    #         return True
+    #     if override == REMOVE:
+    #         return False
+    #     return base_enabled
 
     def resolve_subagent_enabled(
         self, subagent_id: str, base_enabled: bool
@@ -405,7 +412,9 @@ class ModeManager:
         self.set_active_mode(next_name)
         return next_name
 
-    def create_mode(self, name: str, description: str = "", icon: str = DEFAULT_MODE_ICON, tools: dict | None = None, skills: dict | None = None, prompts: dict | None = None, subagents: dict | None = None):
+    # 已剥离：skills 功能（移除 skills 参数）
+    # def create_mode(self, name: str, description: str = "", icon: str = DEFAULT_MODE_ICON, tools: dict | None = None, skills: dict | None = None, prompts: dict | None = None, subagents: dict | None = None):
+    def create_mode(self, name: str, description: str = "", icon: str = DEFAULT_MODE_ICON, tools: dict | None = None, prompts: dict | None = None, subagents: dict | None = None):
         """Create a mode with a trimmed, unique name.
 
         Raises :class:`InvalidModeNameError` for a blank name and
@@ -414,13 +423,19 @@ class ModeManager:
         name = self._validate_name(name)
         if name in self.modes:
             raise ModeAlreadyExistsError(f"Mode '{name}' already exists")
+        # 已剥离：skills 功能
+        # self.modes[name] = self._build_mode(
+        #     description, icon, tools, skills, prompts, subagents
+        # )
         self.modes[name] = self._build_mode(
-            description, icon, tools, skills, prompts, subagents
+            description, icon, tools, prompts, subagents
         )
         self._save_modes()
         return name
 
-    def update_mode(self, name: str, description: str | None = None, icon: str | None = None, tools: dict | None = None, skills: dict | None = None, prompts: dict | None = None, new_name: str | None = None, subagents: dict | None = None):
+    # 已剥离：skills 功能（移除 skills 参数）
+    # def update_mode(self, name: str, description: str | None = None, icon: str | None = None, tools: dict | None = None, skills: dict | None = None, prompts: dict | None = None, new_name: str | None = None, subagents: dict | None = None):
+    def update_mode(self, name: str, description: str | None = None, icon: str | None = None, tools: dict | None = None, prompts: dict | None = None, new_name: str | None = None, subagents: dict | None = None):
         """Update and optionally atomically rename an existing mode.
 
         ``None`` arguments leave the corresponding field untouched.  A rename
@@ -445,8 +460,9 @@ class ModeManager:
             mode["icon"] = icon
         if tools is not None:
             mode["tools"] = self._clean_state_map(tools)
-        if skills is not None:
-            mode["skills"] = self._clean_state_map(skills)
+        # 已剥离：skills 功能
+        # if skills is not None:
+        #     mode["skills"] = self._clean_state_map(skills)
         if subagents is not None:
             mode["subagents"] = self._clean_state_map(subagents)
         if prompts is not None:
@@ -515,13 +531,24 @@ class ModeManager:
             raise InvalidModeNameError("Mode name cannot be blank")
         return name.strip()
 
+    # 已剥离：skills 功能（移除 skills 参数）
+    # @staticmethod
+    # def _build_mode(description, icon, tools, skills, prompts, subagents=None) -> dict:
+    #     return {
+    #         "description": description or "",
+    #         "icon": icon or DEFAULT_MODE_ICON,
+    #         "tools": ModeManager._clean_state_map(tools or {}),
+    #         "skills": ModeManager._clean_state_map(skills or {}),
+    #         "subagents": ModeManager._clean_state_map(subagents or {}),
+    #         "prompts": ModeManager._clean_prompt_map(prompts or {}),
+    #     }
     @staticmethod
-    def _build_mode(description, icon, tools, skills, prompts, subagents=None) -> dict:
+    def _build_mode(description, icon, tools, prompts, subagents=None) -> dict:
         return {
             "description": description or "",
             "icon": icon or DEFAULT_MODE_ICON,
             "tools": ModeManager._clean_state_map(tools or {}),
-            "skills": ModeManager._clean_state_map(skills or {}),
+            # "skills": ModeManager._clean_state_map(skills or {}),  # 已剥离：skills 功能
             "subagents": ModeManager._clean_state_map(subagents or {}),
             "prompts": ModeManager._clean_prompt_map(prompts or {}),
         }
@@ -550,7 +577,8 @@ class ModeManager:
             "description": data.get("description", "") or "",
             "icon": data.get("icon", "") or DEFAULT_MODE_ICON,
             "tools": ModeManager._clean_state_map(data.get("tools", {})),
-            "skills": ModeManager._clean_state_map(data.get("skills", {})),
+            # 已剥离：skills 功能
+            # "skills": ModeManager._clean_state_map(data.get("skills", {})),
             "subagents": ModeManager._clean_state_map(
                 data.get("subagents", {})
             ),

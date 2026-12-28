@@ -24,7 +24,8 @@ from .tipscarousel import TipsCarousel
 from .terminal_dialog import Terminal, TerminalDialog
 from .code_editor import CodeEditorWidget
 from .tool import ToolWidget, ToolCallSlot, ToolCallsGroupWidget
-from .skill import SkillWidget
+# 已剥离：skills 功能
+# from .skill import SkillWidget
 from .compaction_marker import CompactionMarkerWidget
 from .subagent import SubagentWidget
 from .scheduled_task import ScheduledTaskWidget
@@ -71,7 +72,8 @@ __all__ = [
     "ToolWidget",
     "ToolCallSlot",
     "ToolCallsGroupWidget",
-    "SkillWidget",
+    # 已剥离：skills 功能
+    # "SkillWidget",
     "CompactionMarkerWidget",
     "SubagentWidget",
     "ScheduledTaskWidget",

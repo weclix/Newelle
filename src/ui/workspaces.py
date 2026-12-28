@@ -107,7 +107,9 @@ class WorkspaceWindow:
         )
         theme = Gtk.IconTheme.get_for_display(self.get_display())
         candidates = [
-            workspace.get("icon"), "chat-bubbles-text-symbolic", "skills-symbolic",
+            workspace.get("icon"), "chat-bubbles-text-symbolic",
+            # 已剥离：skills 功能
+            # "skills-symbolic",
             "tools-symbolic", "brain-augemnted-symbolic", "gnome-terminal-symbolic",
         ] + self.FOLDER_ICON_CANDIDATES
         icon_buttons = {}
@@ -476,7 +478,7 @@ class WorkspaceWindow:
         browse = Gtk.Button(icon_name="folder-open-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat"], tooltip_text=_("Choose directory"))
         path.add_suffix(browse)
         path_group = Adw.PreferencesGroup(
-            description=_("The starting directory for files, tools, and project skills."),
+            description=_("The starting directory for files and tools."),
         )
         path_group.add(path)
         box.append(path_group)

@@ -206,9 +206,11 @@
         <key name="external-terminal" type="s">
           <default>"gnome-terminal -- bash -c {0}"</default>
         </key>
+        <!-- 已剥离：扩展功能
         <key name="extensions-settings" type="s">
           <default>"{}"</default>
         </key>
+        -->
         <key name="profiles" type="s">
           <default>"{}"</default>
         </key>
@@ -268,9 +270,11 @@
         <key name="mcp-servers" type="s">
           <default>"[]"</default>
         </key>
+        <!-- 已剥离：skills 功能
         <key name="skills-settings" type="s">
           <default>"{}"</default>
         </key>
+        -->
         <key name="subagents-settings" type="s">
           <default>"{}"</default>
         </key>

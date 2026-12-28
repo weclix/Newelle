@@ -17,7 +17,8 @@ import uuid
 SUBAGENTS_KEY = "subagents"
 SUBAGENTS_SETTINGS_KEY = "subagents-settings"
 USER_ID_PREFIX = "user:"
-EXTENSION_ID_PREFIX = "extension:"
+# 已剥离：扩展功能
+# EXTENSION_ID_PREFIX = "extension:"
 
 CANONICAL_FIELDS = (
     "name",
@@ -25,7 +26,7 @@ CANONICAL_FIELDS = (
     "system_prompt",
     "include_agents_md",
     "tools",
-    "skills",
+    # "skills",  # 已剥离：skills 功能
     "provider",
     "model",
     "use_secondary_model",
@@ -47,8 +48,9 @@ class SubagentNotFoundError(SubagentError):
     """Raised when a requested subagent does not exist in the live registry."""
 
 
-class ReadOnlySubagentError(SubagentError):
-    """Raised when an extension-owned subagent is mutated."""
+# 已剥离：扩展功能
+# class ReadOnlySubagentError(SubagentError):
+#     """Raised when an extension-owned subagent is mutated."""
 
 
 def validate_subagent_id_component(value: object, label: str = "subagent id") -> str:
@@ -134,7 +136,8 @@ def normalize_subagent_definition(definition: object) -> dict:
         ),
         "include_agents_md": include_agents_md,
         "tools": _normalize_name_list(definition.get("tools", []), "tools"),
-        "skills": _normalize_name_list(definition.get("skills", []), "skills"),
+        # 已剥离：skills 功能
+        # "skills": _normalize_name_list(definition.get("skills", []), "skills"),
         "provider": provider,
         "model": _normalize_optional_string(definition.get("model"), "model"),
         "use_secondary_model": use_secondary_model,
@@ -143,26 +146,28 @@ def normalize_subagent_definition(definition: object) -> dict:
 
 
 class SubagentManager:
-    """Manage user and extension named subagents.
+    """Manage user named subagents.
 
     Args:
         settings: A ``Gio.Settings``-compatible object.
-        extension_loader: Optional :class:`ExtensionLoader` used to build the
-            dynamic extension contribution view.
+        # extension_loader: Optional :class:`ExtensionLoader` used to build the
+        #     dynamic extension contribution view.  # 已剥离：扩展功能
         mode_manager: Optional :class:`ModeManager` used for mode-aware
             enablement.  When omitted the current serialized mode is read from
             ``settings`` directly, which keeps the manager useful in headless
             contexts.
     """
 
-    def __init__(self, settings, extension_loader=None, mode_manager=None):
+    # 已剥离：扩展功能（移除 extension_loader 参数）
+    # def __init__(self, settings, extension_loader=None, mode_manager=None):
+    def __init__(self, settings, mode_manager=None):
         self.settings = settings
-        self.extension_loader = extension_loader
+        # self.extension_loader = extension_loader  # 已剥离：扩展功能
         self.mode_manager = mode_manager
         self._user_subagents: dict[str, dict] = {}
-        self._extension_subagents: dict[str, dict] = {}
+        # self._extension_subagents: dict[str, dict] = {}  # 已剥离：扩展功能
         self._load_user_subagents()
-        self.reload_extensions()
+        # self.reload_extensions()  # 已剥离：扩展功能
 
     # ------------------------------------------------------------------ #
     # Loading and persistence
@@ -221,53 +226,54 @@ class SubagentManager:
             json.dumps(enablement, ensure_ascii=False),
         )
 
-    def reload_extensions(self, extension_loader=None) -> dict:
-        """Rebuild and return the dynamic extension contribution mapping."""
-        if extension_loader is not None:
-            self.extension_loader = extension_loader
-
-        contributions = {}
-        loader = self.extension_loader
-        if loader is not None:
-            try:
-                contributions = loader.get_subagent_contributions() or {}
-            except Exception as error:
-                print(f"Error reading extension subagents: {error}")
-                contributions = {}
-
-        normalized = {}
-        if isinstance(contributions, dict):
-            for identifier, definition in contributions.items():
-                if (
-                    not isinstance(identifier, str)
-                    or not identifier.startswith(EXTENSION_ID_PREFIX)
-                    or not isinstance(definition, dict)
-                ):
-                    continue
-                try:
-                    canonical = normalize_subagent_definition(definition)
-                except InvalidSubagentError:
-                    continue
-                extension_id = definition.get("extension_id")
-                if not isinstance(extension_id, str):
-                    parts = identifier.split(":", 2)
-                    extension_id = parts[1] if len(parts) == 3 else ""
-                canonical.update(
-                    {
-                        "id": identifier,
-                        "source": "extension",
-                        "read_only": True,
-                        "extension_id": extension_id,
-                        "source_extension": extension_id,
-                    }
-                )
-                normalized[identifier] = canonical
-        self._extension_subagents = normalized
-        return deepcopy(normalized)
-
-    # ------------------------------------------------------------------ #
-    # Read accessors and resolution
-    # ------------------------------------------------------------------ #
+    # 已剥离：扩展功能：扩展子代理贡献
+#     def reload_extensions(self, extension_loader=None) -> dict:
+#         """Rebuild and return the dynamic extension contribution mapping."""
+#         if extension_loader is not None:
+#             self.extension_loader = extension_loader
+#
+#         contributions = {}
+#         loader = self.extension_loader
+#         if loader is not None:
+#             try:
+#                 contributions = loader.get_subagent_contributions() or {}
+#             except Exception as error:
+#                 print(f"Error reading extension subagents: {error}")
+#                 contributions = {}
+#
+#         normalized = {}
+#         if isinstance(contributions, dict):
+#             for identifier, definition in contributions.items():
+#                 if (
+#                     not isinstance(identifier, str)
+#                     or not identifier.startswith(EXTENSION_ID_PREFIX)
+#                     or not isinstance(definition, dict)
+#                 ):
+#                     continue
+#                 try:
+#                     canonical = normalize_subagent_definition(definition)
+#                 except InvalidSubagentError:
+#                     continue
+#                 extension_id = definition.get("extension_id")
+#                 if not isinstance(extension_id, str):
+#                     parts = identifier.split(":", 2)
+#                     extension_id = parts[1] if len(parts) == 3 else ""
+#                 canonical.update(
+#                     {
+#                         "id": identifier,
+#                         "source": "extension",
+#                         "read_only": True,
+#                         "extension_id": extension_id,
+#                         "source_extension": extension_id,
+#                     }
+#                 )
+#                 normalized[identifier] = canonical
+#         self._extension_subagents = normalized
+#         return deepcopy(normalized)
+#
+#     # ------------------------------------------------------------------ #
+#     # Read accessors and resolution
+#     # ------------------------------------------------------------------ #
     def _decorate_user(self, identifier: str, definition: dict) -> dict:
         result = deepcopy(definition)
         result.update(
@@ -286,7 +292,9 @@ class SubagentManager:
         }
         # Prefixes make collisions impossible, but user data deliberately wins
         # should a future ID format ever make one possible.
-        return {**self._extension_subagents, **users}
+        # 已剥离：扩展功能
+        # return {**self._extension_subagents, **users}
+        return users
 
     def get_subagents(self, enabled_only: bool = False) -> dict[str, dict]:
         """Return live definitions keyed by stable ID.
@@ -385,10 +393,11 @@ class SubagentManager:
         self, identifier: str, updates: dict | None = None, **fields
     ) -> dict:
         """Replace selected canonical fields of a user-owned subagent."""
-        if identifier in self._extension_subagents:
-            raise ReadOnlySubagentError(
-                f"Subagent '{identifier}' is owned by an extension"
-            )
+        # 已剥离：扩展功能
+        # if identifier in self._extension_subagents:
+        #     raise ReadOnlySubagentError(
+        #         f"Subagent '{identifier}' is owned by an extension"
+        #     )
         current = self._user_subagents.get(identifier)
         if current is None:
             raise SubagentNotFoundError(f"Subagent '{identifier}' not found")
@@ -408,10 +417,11 @@ class SubagentManager:
 
     def delete(self, identifier: str) -> bool:
         """Delete a user definition and its toggle/mode references."""
-        if identifier in self._extension_subagents:
-            raise ReadOnlySubagentError(
-                f"Subagent '{identifier}' is owned by an extension"
-            )
+        # 已剥离：扩展功能
+        # if identifier in self._extension_subagents:
+        #     raise ReadOnlySubagentError(
+        #         f"Subagent '{identifier}' is owned by an extension"
+        #     )
         if identifier not in self._user_subagents:
             return False
 

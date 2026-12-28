@@ -692,9 +692,10 @@ class ChatTab(Gtk.Box):
         if mm is None:
             return
         name = mm.cycle_mode()
-        # Propagate skill overrides and reload prompt/tool mode settings.
-        active = mm.get_active_mode()
-        self.controller.skill_manager.set_mode_overrides(active.get("skills", {}))
+        # Reload prompt/tool mode settings.
+        # 已剥离：skills 功能
+        # active = mm.get_active_mode()
+        # self.controller.skill_manager.set_mode_overrides(active.get("skills", {}))
         self.controller.update_settings()
         if self.mode_button is not None:
             self.mode_button.refresh()

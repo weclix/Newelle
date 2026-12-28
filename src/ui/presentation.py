@@ -135,18 +135,19 @@ class PresentationWindow(Adw.Window):
         #         ] 
         #     })
         
-        pages.append({
-                "title": _("Extensions"),
-                "description": _("You can extend Newelle's functionalities using extensions!"),
-                "picture": "/io/github/qwersyk/Newelle/images/extension.svg",
-                "actions": [
-                    {
-                        "label": _("Download extensions"),
-                        "classes": ["suggested-action"],
-                        "callback": lambda x: subprocess.Popen(["gio", "open", "https://github.com/topics/newelle-extension"]),
-                    }
-                ]
-            })
+        # 已剥离：扩展功能
+        # pages.append({
+        #         "title": _("Extensions"),
+        #         "description": _("You can extend Newelle's functionalities using extensions!"),
+        #         "picture": "/io/github/qwersyk/Newelle/images/extension.svg",
+        #         "actions": [
+        #             {
+        #                 "label": _("Download extensions"),
+        #                 "classes": ["suggested-action"],
+        #                 "callback": lambda x: subprocess.Popen(["gio", "open", "https://github.com/topics/newelle-extension"]),
+        #             }
+        #         ]
+        #     })
         # Flatpak support removed
         # Show the warning only if there are not enough permissions
         # if not can_escape_sandbox():

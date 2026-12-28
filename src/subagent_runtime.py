@@ -35,7 +35,7 @@ def _name_list(value) -> list[str]:
     elif isinstance(value, (list, tuple, set)):
         values = value
     else:
-        raise SubagentRuntimeError("Tools and skills must be lists or comma-separated strings.")
+        raise SubagentRuntimeError("Tools must be lists or comma-separated strings.")
     result = []
     for item in values:
         name = str(item).strip()
@@ -240,7 +240,7 @@ class SubagentSessionRuntime:
         subagent: str | None = None,
         system_prompt: str | None = None,
         tools=None,
-        skills=None,
+        # skills=None,  # 已剥离：skills 功能
         provider: str | None = None,
         model: str | None = None,
     ) -> tuple[dict, list[str]]:
@@ -248,9 +248,11 @@ class SubagentSessionRuntime:
         warnings = []
         identifier = str(subagent or "").strip()
         if identifier:
-            if system_prompt or _name_list(tools) or _name_list(skills) or provider or model:
+            # 已剥离：skills 功能（移除 _name_list(skills)）
+            # if system_prompt or _name_list(tools) or _name_list(skills) or provider or model:
+            if system_prompt or _name_list(tools) or provider or model:
                 raise SubagentRuntimeError(
-                    "A named subagent cannot be combined with inline prompt, tools, skills, provider, or model."
+                    "A named subagent cannot be combined with inline prompt, tools, provider, or model."
                 )
             definition = self._manager_definition(identifier)
             if definition is None:
@@ -267,7 +269,7 @@ class SubagentSessionRuntime:
                     definition.get("include_agents_md", False)
                 ),
                 "tools": _name_list(definition.get("tools")),
-                "skills": _name_list(definition.get("skills")),
+                # "skills": _name_list(definition.get("skills")),  # 已剥离：skills 功能
                 "provider": definition.get("provider"),
                 "model": definition.get("model"),
                 "use_secondary_model": bool(
@@ -295,7 +297,7 @@ class SubagentSessionRuntime:
                 "system_prompt": str(system_prompt).strip(),
                 "include_agents_md": False,
                 "tools": requested_tools,
-                "skills": _name_list(skills),
+                # "skills": _name_list(skills),  # 已剥离：skills 功能
                 "provider": provider,
                 "model": model,
                 "use_secondary_model": False,
@@ -346,15 +348,16 @@ class SubagentSessionRuntime:
             raise SubagentRuntimeError(
                 "Snapshotted tools are unavailable: " + ", ".join(missing_tools)
             )
-        skill_manager = getattr(self.controller, "skill_manager", None)
-        available_skills = getattr(skill_manager, "skills", {}) if skill_manager else {}
-        missing_skills = [
-            name for name in _name_list(snapshot.get("skills")) if name not in available_skills
-        ]
-        if missing_skills:
-            raise SubagentRuntimeError(
-                "Snapshotted skills are unavailable: " + ", ".join(missing_skills)
-            )
+        # 已剥离：skills 功能
+        # skill_manager = getattr(self.controller, "skill_manager", None)
+        # available_skills = getattr(skill_manager, "skills", {}) if skill_manager else {}
+        # missing_skills = [
+        #     name for name in _name_list(snapshot.get("skills")) if name not in available_skills
+        # ]
+        # if missing_skills:
+        #     raise SubagentRuntimeError(
+        #         "Snapshotted skills are unavailable: " + ", ".join(missing_skills)
+        #     )
 
     # -- execution --------------------------------------------------
 
@@ -389,42 +392,44 @@ class SubagentSessionRuntime:
 
     def _build_registry(self, snapshot: dict, message_box: dict, stop_event) -> ToolRegistry:
         registry = ToolRegistry()
-        selected_skills = set(snapshot.get("skills", []))
+        # 已剥离：skills 功能
+        # selected_skills = set(snapshot.get("skills", []))
         has_tool_search = "tool_search" in snapshot["tools"]
         for name in snapshot["tools"]:
             tool = self.controller.tools.get_tool(name)
             if tool is None or name in ("run_subagent", "tool_search"):
                 continue
-            if name == "activate_skill":
-                skill_manager = self.controller.skill_manager
-
-                def activate_scoped_skill(name: str):
-                    result = ToolResult()
-                    if name not in selected_skills:
-                        result.set_output(
-                            f"Skill '{name}' is not assigned to this subagent."
-                        )
-                    else:
-                        result.set_output(
-                            skill_manager.render_skill(
-                                name, require_enabled=False
-                            )
-                        )
-                    return result
-
-                registry.register_tool(Tool(
-                    name="activate_skill",
-                    description=(
-                        "Load one of this subagent's assigned skills. Available "
-                        "skills: " + (", ".join(sorted(selected_skills)) or "none")
-                    ),
-                    func=activate_scoped_skill,
-                    title=tool.title,
-                    icon_name=tool.icon_name,
-                    default_on=True,
-                ))
-            else:
-                registry.register_tool(tool)
+            # 已剥离：skills 功能（activate_skill 工具注入）
+            # if name == "activate_skill":
+            #     skill_manager = self.controller.skill_manager
+            #
+            #     def activate_scoped_skill(name: str):
+            #         result = ToolResult()
+            #         if name not in selected_skills:
+            #             result.set_output(
+            #                 f"Skill '{name}' is not assigned to this subagent."
+            #             )
+            #         else:
+            #             result.set_output(
+            #                 skill_manager.render_skill(
+            #                     name, require_enabled=False
+            #                 )
+            #             )
+            #         return result
+            #
+            #     registry.register_tool(Tool(
+            #         name="activate_skill",
+            #         description=(
+            #             "Load one of this subagent's assigned skills. Available "
+            #             "skills: " + (", ".join(sorted(selected_skills)) or "none")
+            #         ),
+            #         func=activate_scoped_skill,
+            #         title=tool.title,
+            #         icon_name=tool.icon_name,
+            #         default_on=True,
+            #     ))
+            # else:
+            registry.register_tool(tool)
 
         if has_tool_search:
             def search_scoped_tool(tool_name: str):
@@ -483,19 +488,23 @@ class SubagentSessionRuntime:
             tools_settings=snapshot.get("tool_settings", {}),
             expanded_tools=expanded,
         )
-        skill_manager = getattr(self.controller, "skill_manager", None)
-        selected_skills = [
-            skill_manager.skills[name]
-            for name in snapshot["skills"]
-            if name in skill_manager.skills
-        ]
-        skills_catalog = "\n".join(
-            f"- **{skill.name}**: {skill.description}"
-            for skill in selected_skills
-        )
+        # 已剥离：skills 功能
+        # skill_manager = getattr(self.controller, "skill_manager", None)
+        # selected_skills = [
+        #     skill_manager.skills[name]
+        #     for name in snapshot["skills"]
+        #     if name in skill_manager.skills
+        # ]
+        # skills_catalog = "\n".join(
+        #     f"- **{skill.name}**: {skill.description}"
+        #     for skill in selected_skills
+        # )
+        # simple_variables = replace_variables_dict(
+        #     tools=tools_prompt,
+        #     skills=skills_catalog,
+        # )
         simple_variables = replace_variables_dict(
             tools=tools_prompt,
-            skills=skills_catalog,
         )
 
         global_tool_names = {
@@ -511,12 +520,13 @@ class SubagentSessionRuntime:
                 return True
             if name in global_tool_names:
                 return False
-            if name == "skills_available":
-                return bool(selected_skills)
+            # 已剥离：skills 功能
+            # if name == "skills_available":
+            #     return bool(selected_skills)
             if name.lower() == "tools":
                 return tools_prompt
-            if name.lower() == "skills":
-                return skills_catalog
+            # if name.lower() == "skills":
+            #     return skills_catalog
             if name == "message":
                 return task
             if name == "history":
@@ -531,8 +541,10 @@ class SubagentSessionRuntime:
             agents_md = formatter.format(PROMPTS.get("agent.md", "{AGENTSMD}"))
             if agents_md.strip():
                 prompts.append(agents_md)
-        for skill_name in snapshot["skills"]:
-            prompts.append(skill_manager.render_skill(skill_name, require_enabled=False))
+        # 已剥离：skills 功能
+        # for skill_name in snapshot["skills"]:
+        #     prompts.append(skill_manager.render_skill(skill_name, require_enabled=False))
+
 
         if tools_prompt:
             template = PROMPTS.get("tools", "")
@@ -565,7 +577,7 @@ class SubagentSessionRuntime:
         session_id: str | None = None,
         system_prompt: str | None = None,
         tools=None,
-        skills=None,
+        # skills=None,  # 已剥离：skills 功能
         provider: str | None = None,
         model: str | None = None,
         on_message: Callable[[str], None] | None = None,
@@ -586,7 +598,9 @@ class SubagentSessionRuntime:
             requested_session = str(session_id or "").strip()
             warnings = []
             if requested_session:
-                if subagent or system_prompt or _name_list(tools) or _name_list(skills) or provider or model:
+                # 已剥离：skills 功能（移除 _name_list(skills)）
+                # if subagent or system_prompt or _name_list(tools) or _name_list(skills) or provider or model:
+                if subagent or system_prompt or _name_list(tools) or provider or model:
                     raise SubagentRuntimeError(
                         "session_id resume cannot be combined with a subagent or inline configuration."
                     )
@@ -605,7 +619,7 @@ class SubagentSessionRuntime:
                     subagent=subagent,
                     system_prompt=system_prompt,
                     tools=tools,
-                    skills=skills,
+                    # skills=skills,  # 已剥离：skills 功能
                     provider=provider,
                     model=model,
                 )

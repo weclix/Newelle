@@ -9,7 +9,8 @@ src/handlers/llm/llm.py
 # src/handlers/llm/openai_handler.py
 src/handlers/memory/memoripy_handler.py
 src/handlers/memory/summary_memoripy_handler.py
-src/handlers/memory/user_summary_handler.py
+# 已剥离：记忆实现
+# src/handlers/memory/user_summary_handler.py
 src/handlers/rag/rag_handler.py
 src/handlers/rag/llamaindex_handler.py
 src/handlers/stt/custom_handler.py
@@ -55,7 +56,8 @@ src/ui/widgets/tipscarousel.py
 # src/ui/explorer.py  # 已剥离：内置文件管理器
 src/ui/shortcuts.py
 src/ui/stdout_monitor.py
-src/ui/extension.py
+# 已剥离：扩展功能
+# src/ui/extension.py
 src/ui/mini_window.py
 src/ui/presentation.py
 src/ui/settings.py

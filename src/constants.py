@@ -13,9 +13,9 @@ from .handlers.llm import ClaudeHandler
 from .handlers.stt import OpenAISRHandler, CustomSRHandler
 from .handlers.embeddings import OpenAIEmbeddingHandler
 # from .handlers.embeddings import WordLlamaHandler, GeminiEmbeddingHanlder, OllamaEmbeddingHandler, Model2VecHandler, LlamaCPPEmbeddingHandler
-# 已剥离：LlamaIndex 长期记忆
+# 已剥离：记忆实现（UserSummaryHandler / AgenticMemoryHandler / LlamaIndexMemoryHandler）
 # from .handlers.memory import UserSummaryHandler, LlamaIndexMemoryHandler, AgenticMemoryHandler, LongTermMemoryHandler
-from .handlers.memory import UserSummaryHandler, AgenticMemoryHandler, LongTermMemoryHandler
+from .handlers.memory import LongTermMemoryHandler
 from .handlers.rag import LlamaIndexHanlder
 from .handlers.websearch import SearXNGHandler
 # from .handlers.websearch import DDGSeachHandler, TavilyHandler, TinyFishHandler
@@ -32,17 +32,21 @@ from .integrations.website_reader import WebsiteReader
 from .integrations.websearch import WebsearchIntegration
 from .integrations.mcp import MCPIntegration
 from .integrations.default_tools import DefaultToolsIntegration
-from .integrations.skills import SkillsIntegration
+# 已剥离：skills 功能
+# from .integrations.skills import SkillsIntegration
 from .integrations.agent_tools import AgentToolsIntegration
 from .integrations.file_editing import FileEditingIntegration
 from .integrations.todo_list import TodoListIntegration
 from .integrations.mermaid import MermaidIntegration
-from .integrations.skill_editor import SkillEditorIntegration
+# 已剥离：skills 功能
+# from .integrations.skill_editor import SkillEditorIntegration
 
 DIR_NAME = "Newelle"
 SCHEMA_ID = 'io.github.qwersyk.Newelle'
 
-AVAILABLE_INTEGRATIONS = [WebsiteReader, WebsearchIntegration, MermaidIntegration, MCPIntegration, SkillsIntegration, SkillEditorIntegration, DefaultToolsIntegration, AgentToolsIntegration, FileEditingIntegration, TodoListIntegration]
+# 已剥离：skills 功能（移除 SkillsIntegration、SkillEditorIntegration）
+# AVAILABLE_INTEGRATIONS = [WebsiteReader, WebsearchIntegration, MermaidIntegration, MCPIntegration, SkillsIntegration, SkillEditorIntegration, DefaultToolsIntegration, AgentToolsIntegration, FileEditingIntegration, TodoListIntegration]
+AVAILABLE_INTEGRATIONS = [WebsiteReader, WebsearchIntegration, MermaidIntegration, MCPIntegration, DefaultToolsIntegration, AgentToolsIntegration, FileEditingIntegration, TodoListIntegration]
 
 AVAILABLE_IMAGE_GENERATORS = {
     # "stablediffusioncpp": {
@@ -356,18 +360,20 @@ AVAILABLE_MEMORIES = {
         "description": _("Keeps a short summary of the user plus facts and past conversations, recalled with hybrid semantic and keyword search. Old memories fade over time. Uses the document analyzer and the embedding model."),
         "class": LongTermMemoryHandler,
     },
-    "user-summary": {
-        "key": "user-summary",
-        "title": _("User Summary"),
-        "description": _("Generate a summary of the user's conversation"),
-        "class": UserSummaryHandler,
-    },
-    "agentic_memory_handler": {
-        "key": "agentic_memory_handler",
-        "title": _("Agentic Memory"),
-        "description": _("Long term memory using Agentic Memory. Stores conversations in a vector store. Uses semantic search to retrieve memories."),
-        "class": AgenticMemoryHandler,
-    },
+    # 已剥离：记忆实现（UserSummaryHandler）
+    # "user-summary": {
+    #     "key": "user-summary",
+    #     "title": _("User Summary"),
+    #     "description": _("Generate a summary of the user's conversation"),
+    #     "class": UserSummaryHandler,
+    # },
+    # 已剥离：记忆实现（AgenticMemoryHandler）
+    # "agentic_memory_handler": {
+    #     "key": "agentic_memory_handler",
+    #     "title": _("Agentic Memory"),
+    #     "description": _("Long term memory using Agentic Memory. Stores conversations in a vector store. Uses semantic search to retrieve memories."),
+    #     "class": AgenticMemoryHandler,
+    # },
     # 已剥离：LlamaIndex 长期记忆
     # "llamaindex": {
     #     "key": "llamaindex",
@@ -561,15 +567,16 @@ When using a tool, output **only** a single valid JSON object:
 {TOOLS}
 ```
 """,
-    "skills": """{COND:
-[skills_available] # Skills
-## Overview
-The following skills provide specialized instructions for specific tasks. When a task matches a skill's description, use the `activate_skill` tool to load its full instructions before proceeding.
-
-## Available Skills
-}
-{SKILLS}
-""",
+    # 已剥离：skills 功能
+    # "skills": """{COND:
+    # [skills_available] # Skills
+    # ## Overview
+    # The following skills provide specialized instructions for specific tasks. When a task matches a skill's description, use the `activate_skill` tool to load its full instructions before proceeding.
+    #
+    # ## Available Skills
+    # }
+    # {SKILLS}
+    # """,
     # Unused
     "new_chat_prompt": """This is the start of a new conversation. Do not carry over any context, information, or instructions from previous conversations. Treat everything discussed prior to this message as if it never happened.""",
     "current_directory": "\nSystem: You are currently in the {DIR} directory",
@@ -720,15 +727,16 @@ AVAILABLE_PROMPTS = [
         "show_in_settings": True,
         "default": True
     },
-    {
-        "key": "skills",
-        "title": _("Skills"),
-        "description": _("Agent skills that provide specialized instructions for specific tasks"),
-        "setting_name": "skills",
-        "editable": True,
-        "show_in_settings": True,
-        "default": True
-    },
+    # 已剥离：skills 功能
+    # {
+    #     "key": "skills",
+    #     "title": _("Skills"),
+    #     "description": _("Agent skills that provide specialized instructions for specific tasks"),
+    #     "setting_name": "skills",
+    #     "editable": True,
+    #     "show_in_settings": True,
+    #     "default": True
+    # },
     {
         "key": "call",
         "title": _("Call prompt"),
@@ -833,11 +841,12 @@ SETTINGS_GROUPS = {
             "settings": ["rag-on", "rag-model", "rag-settings", "rag-on-documents", "documents-context-limit", "custom-document-folders"],
             "description": _("Document analyzer settings"),
         },
-        "extensions": {
-            "title": _("Extensions"),
-            "settings": ["extensions-settings"],
-            "description": _("Extensions settings"),
-        },
+        # 已剥离：扩展功能
+        # "extensions": {
+        #     "title": _("Extensions"),
+        #     "settings": ["extensions-settings"],
+        #     "description": _("Extensions settings"),
+        # },
         "interface": {
             "title": _("Interface"),
             "settings": ["hidden-files", "reverse-order", "display-latex", "expand-reasoning", "compact-mode", "external-terminal-on", "external-terminal", "zoom", "send-on-enter", "editor-color-scheme", "hide-history-on-launch", "remember-profile", "user-name", "font-family", "font-size", "line-height", "monospace-font-family", "monospace-font-size", "monospace-line-height", "hide-warning"],  # 已剥离：内置浏览器（移除 initial-browser-page/external-browser/browser-search-string/browser-session-persist）
@@ -855,7 +864,7 @@ SETTINGS_GROUPS = {
         },
         "tools": {
             "title": _("Tools"),
-            "settings": ["tools-settings", "mcp-servers", "skills-settings", "file-permissions", "command-execution-permissions", "path-security-levels", "default-risk-level"],
+            "settings": ["tools-settings", "mcp-servers", "file-permissions", "command-execution-permissions", "path-security-levels", "default-risk-level"],  # 已剥离：skills 功能（移除 skills-settings）
             "description": _("Tools settings, tools groups..."),
         },
         "subagents": {

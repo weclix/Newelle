@@ -1,6 +1,6 @@
 """Create and edit modes through a tabbed preferences dialog.
 
-Modes are generic overlays for prompts, tools, skills, and subagents. Every
+Modes are generic overlays for prompts, tools, and subagents. Every
 configurable item has three states: inherit the profile, force enable, or force
 disable. Prompt text can additionally be replaced for the lifetime of the mode.
 """
@@ -50,7 +50,8 @@ class ModeEditorDialog(Adw.PreferencesDialog):
             "description": (existing or {}).get("description", ""),
             "icon": (existing or {}).get("icon", DEFAULT_MODE_ICON),
             "tools": dict((existing or {}).get("tools", {})),
-            "skills": dict((existing or {}).get("skills", {})),
+            # 已剥离：skills 功能
+            # "skills": dict((existing or {}).get("skills", {})),
             "subagents": dict((existing or {}).get("subagents", {})),
             "prompts": {
                 key: dict(config)
@@ -67,9 +68,10 @@ class ModeEditorDialog(Adw.PreferencesDialog):
             _("Prompts"), "question-round-outline-symbolic", "prompts"
         )
         self.tools_page = self._add_page(_("Tools"), "tools-symbolic", "tools")
-        self.skills_page = self._add_page(
-            _("Skills"), "skills-symbolic", "skills"
-        )
+        # 已剥离：skills 功能
+        # self.skills_page = self._add_page(
+        #     _("Skills"), "skills-symbolic", "skills"
+        # )
         self.subagents_page = self._add_page(
             _("Subagents"), "system-users-symbolic", "subagents"
         )
@@ -77,13 +79,15 @@ class ModeEditorDialog(Adw.PreferencesDialog):
         self._build_identity_group()
         self._build_prompts_group()
         self._build_tools_group()
-        self._build_skills_group()
+        # 已剥离：skills 功能
+        # self._build_skills_group()
         self._build_subagents_group()
         for page in (
             self.general_page,
             self.prompts_page,
             self.tools_page,
-            self.skills_page,
+            # 已剥离：skills 功能
+            # self.skills_page,
             self.subagents_page,
         ):
             self._build_actions_group(page, include_delete=page is self.general_page)
@@ -418,33 +422,34 @@ class ModeEditorDialog(Adw.PreferencesDialog):
     # ------------------------------------------------------------------ #
     # Skills
     # ------------------------------------------------------------------ #
-    def _build_skills_group(self):
-        group = Adw.PreferencesGroup(
-            title=_("Skill behavior"),
-            description=_("Override which skills are available in this mode"),
-        )
-        self.skills_page.add(group)
-        skills = []
-        if hasattr(self.controller, "skill_manager"):
-            skills = list(self.controller.skill_manager.skills.values())
-        if not skills:
-            group.add(Adw.ActionRow(title=_("No skills available")))
-            return
-        for skill in skills:
-            control = self._build_state_control(
-                self._working["skills"].get(skill.name, NO_CHANGE),
-                self._on_item_state_selected,
-                "skills",
-                skill.name,
-            )
-            group.add(
-                self._build_state_row(
-                    title=skill.name,
-                    subtitle=skill.description,
-                    icon_name="skills-symbolic",
-                    control=control,
-                )
-            )
+    # 已剥离：skills 功能
+    # def _build_skills_group(self):
+    #     group = Adw.PreferencesGroup(
+    #         title=_("Skill behavior"),
+    #         description=_("Override which skills are available in this mode"),
+    #     )
+    #     self.skills_page.add(group)
+    #     skills = []
+    #     if hasattr(self.controller, "skill_manager"):
+    #         skills = list(self.controller.skill_manager.skills.values())
+    #     if not skills:
+    #         group.add(Adw.ActionRow(title=_("No skills available")))
+    #         return
+    #     for skill in skills:
+    #         control = self._build_state_control(
+    #             self._working["skills"].get(skill.name, NO_CHANGE),
+    #             self._on_item_state_selected,
+    #             "skills",
+    #             skill.name,
+    #         )
+    #         group.add(
+    #             self._build_state_row(
+    #                 title=skill.name,
+    #                 subtitle=skill.description,
+    #                 icon_name="skills-symbolic",
+    #                 control=control,
+    #             )
+    #         )
 
     # ------------------------------------------------------------------ #
     # Subagents
@@ -629,11 +634,12 @@ class ModeEditorDialog(Adw.PreferencesDialog):
             for key, value in self._working["tools"].items()
             if value != NO_CHANGE
         }
-        skills = {
-            key: value
-            for key, value in self._working["skills"].items()
-            if value != NO_CHANGE
-        }
+        # 已剥离：skills 功能
+        # skills = {
+        #     key: value
+        #     for key, value in self._working["skills"].items()
+        #     if value != NO_CHANGE
+        # }
         subagents = {
             key: value
             for key, value in self._working["subagents"].items()
@@ -647,7 +653,9 @@ class ModeEditorDialog(Adw.PreferencesDialog):
                 cleaned["override"] = config["override"]
             if state != NO_CHANGE or "override" in cleaned:
                 prompts[key] = cleaned
-        return tools, skills, subagents, prompts
+        # 已剥离：skills 功能
+        # return tools, skills, subagents, prompts
+        return tools, subagents, prompts
 
     def _on_save(self, _button):
         name = self._resolve_name()
@@ -656,12 +664,14 @@ class ModeEditorDialog(Adw.PreferencesDialog):
             self.set_visible_page(self.general_page)
             return
 
-        tools, skills, subagents, prompts = self._clean_working_overrides()
+        # 已剥离：skills 功能
+        # tools, skills, subagents, prompts = self._clean_working_overrides()
+        tools, subagents, prompts = self._clean_working_overrides()
         mode_data = {
             "description": self._working["description"],
             "icon": self._working["icon"],
             "tools": tools,
-            "skills": skills,
+            # "skills": skills,  # 已剥离：skills 功能
             "subagents": subagents,
             "prompts": prompts,
         }
@@ -686,10 +696,11 @@ class ModeEditorDialog(Adw.PreferencesDialog):
         self.close()
 
     def _reload_mode_state(self):
-        active = self.mode_manager.get_active_mode()
-        if hasattr(self.controller, "skill_manager"):
-            self.controller.skill_manager.set_mode_overrides(
-                active.get("skills", {})
-            )
+        # 已剥离：skills 功能
+        # active = self.mode_manager.get_active_mode()
+        # if hasattr(self.controller, "skill_manager"):
+        #     self.controller.skill_manager.set_mode_overrides(
+        #         active.get("skills", {})
+        #     )
         self.controller.update_settings()
         self.window.refresh_mode_buttons()

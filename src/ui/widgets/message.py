@@ -562,7 +562,9 @@ class Message(Gtk.Box):
         if w_type == "sources": return False
         if w_type == "codeblock":
             if isinstance(widget, CopyBox):
-                codeblocks = {**self.controller.extensionloader.codeblocks, **self.controller.integrationsloader.codeblocks}
+                # 已剥离：扩展功能
+                # codeblocks = {**self.controller.extensionloader.codeblocks, **self.controller.integrationsloader.codeblocks}
+                codeblocks = {**self.controller.integrationsloader.codeblocks}
                 if not self.streaming and new_chunk.lang in codeblocks:
                     return False
                 if new_chunk.lang in ["audio", "video", "image", "chart", "file", "file_direct", "file_rag", "folder"]: return False
@@ -971,7 +973,9 @@ class Message(Gtk.Box):
         lang = chunk.lang
         text = chunk.text
         
-        codeblocks = {**self.controller.extensionloader.codeblocks, **self.controller.integrationsloader.codeblocks}
+        # 已剥离：扩展功能
+        # codeblocks = {**self.controller.extensionloader.codeblocks, **self.controller.integrationsloader.codeblocks}
+        codeblocks = {**self.controller.integrationsloader.codeblocks}
         if lang == "search" and lang in codeblocks and not restore and not self.controller.get_variable("search"):
             codeblocks.pop(lang, None)
 

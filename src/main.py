@@ -368,9 +368,10 @@ class MyApp(Adw.Application):
         # action = Gio.SimpleAction.new("dependencies", None)
         # action.connect('activate', self.dependencies_action)
         # self.add_action(action)
-        action = Gio.SimpleAction.new("extension", None)
-        action.connect('activate', self.extension_action)
-        self.add_action(action)
+        # 已剥离：扩展功能
+        # action = Gio.SimpleAction.new("extension", None)
+        # action.connect('activate', self.extension_action)
+        # self.add_action(action)
         # action = Gio.SimpleAction.new("interfaces", None)
         # action.connect('activate', self.interfaces_action)
         # self.add_action(action)
@@ -560,8 +561,9 @@ class MyApp(Adw.Application):
         settings_window.destroy()
         return True
 
-    def extension_action(self, *a):
-        self.settings_action_paged("Extensions")
+    # 已剥离：扩展功能
+    # def extension_action(self, *a):
+    #     self.settings_action_paged("Extensions")
 
     # def interfaces_action(self, *a):
     #     self.settings_action_paged("Interfaces")

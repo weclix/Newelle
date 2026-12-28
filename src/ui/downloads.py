@@ -20,8 +20,8 @@ class DownloadsWindow(Adw.Window):
         DownloadKind.DEPENDENCY: "application-x-addon-symbolic",
         DownloadKind.MODEL: "brain-augemnted-symbolic",
         DownloadKind.RUNTIME: "system-run-symbolic",
-        DownloadKind.EXTENSION: "extension-symbolic",
-        DownloadKind.SKILL: "skills-symbolic",
+        # DownloadKind.EXTENSION: "extension-symbolic",  # 已剥离：扩展功能
+        # DownloadKind.SKILL: "skills-symbolic",  # 已剥离：skills 功能
         DownloadKind.MCP: "network-server-symbolic",
     }
     _STATUS_ICONS: ClassVar[dict[DownloadStatus, str]] = {
@@ -119,7 +119,7 @@ class DownloadsWindow(Adw.Window):
                 icon_name="folder-download-symbolic",
                 title=_("No downloads yet"),
                 description=_(
-                    "Dependency, model, extension, skill, and runtime installs "
+                    "Dependency, model, and runtime installs "
                     "will appear here."
                 ),
                 vexpand=True,

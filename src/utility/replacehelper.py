@@ -99,16 +99,17 @@ class ReplaceHelper:
             expanded_tools=expanded_tools,
         )
 
-    @staticmethod
-    def get_skills_catalog(controller=None) -> str:
-        controller = controller or ReplaceHelper.controller
-        if controller is None:
-            return ""
-        if not hasattr(controller, "skill_manager"):
-            return ""
-        context = controller._request_context()
-        manager = context["skill_manager"] if context else controller.skill_manager
-        return manager.get_catalog()
+    # 已剥离：skills 功能
+    # @staticmethod
+    # def get_skills_catalog(controller=None) -> str:
+    #     controller = controller or ReplaceHelper.controller
+    #     if controller is None:
+    #         return ""
+    #     if not hasattr(controller, "skill_manager"):
+    #         return ""
+    #     context = controller._request_context()
+    #     manager = context["skill_manager"] if context else controller.skill_manager
+    #     return manager.get_catalog()
 
     @staticmethod
     def get_agents_md(path=None) -> str:
@@ -154,11 +155,14 @@ def replace_variables(text: str, controller=None) -> str:
         text = text.replace("{DISPLAY}", ReplaceHelper.gisplay_server())
     if "{TOOLS}" in text:
         text = text.replace("{TOOLS}", ReplaceHelper.get_tools_json(controller))
-    if "{SKILLS}" in text:
-        text = text.replace("{SKILLS}", ReplaceHelper.get_skills_catalog(controller))
+    # 已剥离：skills 功能
+    # if "{SKILLS}" in text:
+    #     text = text.replace("{SKILLS}", ReplaceHelper.get_skills_catalog(controller))
     return text
 
-def replace_variables_dict(controller=None, tools: str | None = None, skills: str | None = None) -> dict:
+# 已剥离：skills 功能（移除 skills 参数）
+# def replace_variables_dict(controller=None, tools: str | None = None, skills: str | None = None) -> dict:
+def replace_variables_dict(controller=None, tools: str | None = None) -> dict:
     controller = controller or ReplaceHelper.controller
     context = controller._request_context() if controller else None
     path = context["path"] if context else (controller.settings.get_string("path") if controller else os.getcwd())
@@ -172,7 +176,8 @@ def replace_variables_dict(controller=None, tools: str | None = None, skills: st
         "{USER}": ReplaceHelper.get_user(controller),
         "{DISPLAY}": ReplaceHelper.gisplay_server(),
         "{TOOLS}": ReplaceHelper.get_tools_json(controller) if tools is None else tools,
-        "{SKILLS}": ReplaceHelper.get_skills_catalog(controller) if skills is None else skills,
+        # 已剥离：skills 功能
+        # "{SKILLS}": ReplaceHelper.get_skills_catalog(controller) if skills is None else skills,
     }
 
 class PromptFormatter:

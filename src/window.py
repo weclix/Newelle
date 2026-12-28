@@ -136,7 +136,8 @@ class MainWindow(WorkspaceWindow, Adw.ApplicationWindow):
         # RAG Indexes to documents for each chat
 
         self.chat_documents_index = {}
-        self.extensionloader = self.controller.extensionloader
+        # 已剥离：扩展功能
+        # self.extensionloader = self.controller.extensionloader
         self.main_path = self.controller.newelle_settings.main_path
         
         # Set zoom
@@ -504,8 +505,9 @@ class MainWindow(WorkspaceWindow, Adw.ApplicationWindow):
         return False
 
     def refresh_add_tab_menu(self):
-        """Rebuild the add-tab popover after mini-app extensions change."""
-        self.extensionloader = self.controller.extensionloader
+        """Rebuild the add-tab popover after mini-app integrations change."""
+        # 已剥离：扩展功能
+        # self.extensionloader = self.controller.extensionloader
         menu_entries = [
             # (_("Explorer Tab"), "folder-symbolic", self.add_explorer_tab),  # 已剥离：内置文件管理器
             (_("Terminal Tab"), "gnome-terminal-symbolic", self.add_terminal_tab),
@@ -529,7 +531,8 @@ class MainWindow(WorkspaceWindow, Adw.ApplicationWindow):
 
             menu_entries.append((_(memory.get_mini_app_title()), memory.get_mini_app_icon(), add_memory_tab))
         menu_entries += self.controller.integrationsloader.get_add_tab_buttons()
-        menu_entries += self.extensionloader.get_add_tab_buttons()
+        # 已剥离：扩展功能
+        # menu_entries += self.extensionloader.get_add_tab_buttons()
         
         # Create custom popover with ListBox
         popover = Gtk.Popover()
@@ -1005,7 +1008,8 @@ class MainWindow(WorkspaceWindow, Adw.ApplicationWindow):
         self.embeddings = self.controller.handlers.embedding
         self.memory_handler = self.controller.handlers.memory
         self.rag_handler = self.controller.handlers.rag
-        self.extensionloader = self.controller.extensionloader
+        # 已剥离：扩展功能
+        # self.extensionloader = self.controller.extensionloader
         if ReloadType.COMPACT_MODE in reloads:
             self._refresh_compact_mode()
         if ReloadType.COMPACT_INPUT_BAR in reloads:
@@ -1926,7 +1930,7 @@ class MainWindow(WorkspaceWindow, Adw.ApplicationWindow):
         # Convert actual_reloads to set for faster lookup
         reload_types = set(actual_reloads)
 
-        # Add group-based reloads, but skip EXTENSIONS if it's not in actual_reloads
+        # Add group-based reloads
         if len(groups) == 0:
             groups = list(SETTINGS_GROUPS.keys())
 
@@ -1946,10 +1950,11 @@ class MainWindow(WorkspaceWindow, Adw.ApplicationWindow):
                 reload_types.add(ReloadType.WEBSEARCH)
             elif group == "rag":
                 reload_types.add(ReloadType.RAG)
-            elif group == "extensions":
-                # Only reload extensions if they actually changed (checked via compare_settings)
-                if ReloadType.EXTENSIONS in actual_reloads:
-                    reload_types.add(ReloadType.EXTENSIONS)
+            # 已剥离：扩展功能
+            # elif group == "extensions":
+            #     # Only reload extensions if they actually changed (checked via compare_settings)
+            #     if ReloadType.EXTENSIONS in actual_reloads:
+            #         reload_types.add(ReloadType.EXTENSIONS)
             elif group == "prompts":
                 reload_types.add(ReloadType.PROMPTS)
             elif group == "tools":
@@ -1986,7 +1991,8 @@ class MainWindow(WorkspaceWindow, Adw.ApplicationWindow):
         self.embeddings = self.controller.handlers.embedding
         self.memory_handler = self.controller.handlers.memory
         self.rag_handler = self.controller.handlers.rag
-        self.extensionloader = self.controller.extensionloader
+        # 已剥离：扩展功能
+        # self.extensionloader = self.controller.extensionloader
 
         if ReloadType.COMPACT_MODE in reload_types:
             self._refresh_compact_mode()
@@ -2028,17 +2034,18 @@ class MainWindow(WorkspaceWindow, Adw.ApplicationWindow):
         Args:
             reload_types: Set of ReloadType values to reload
         """
-        # Handle EXTENSIONS separately (it recreates everything)
-        if ReloadType.EXTENSIONS in reload_types:
-            self.controller.reload(ReloadType.EXTENSIONS)
-            reload_types.discard(ReloadType.EXTENSIONS)
-            # EXTENSIONS reload already handles LLM, SECONDARY_LLM, etc.
-            reload_types.discard(ReloadType.LLM)
-            reload_types.discard(ReloadType.SECONDARY_LLM)
-            reload_types.discard(ReloadType.EMBEDDINGS)
-            reload_types.discard(ReloadType.MEMORIES)
-            reload_types.discard(ReloadType.RAG)
-            reload_types.discard(ReloadType.WEBSEARCH)
+        # 已剥离：扩展功能
+        # # Handle EXTENSIONS separately (it recreates everything)
+        # if ReloadType.EXTENSIONS in reload_types:
+        #     self.controller.reload(ReloadType.EXTENSIONS)
+        #     reload_types.discard(ReloadType.EXTENSIONS)
+        #     # EXTENSIONS reload already handles LLM, SECONDARY_LLM, etc.
+        #     reload_types.discard(ReloadType.LLM)
+        #     reload_types.discard(ReloadType.SECONDARY_LLM)
+        #     reload_types.discard(ReloadType.EMBEDDINGS)
+        #     reload_types.discard(ReloadType.MEMORIES)
+        #     reload_types.discard(ReloadType.RAG)
+        #     reload_types.discard(ReloadType.WEBSEARCH)
 
         # Handle LLM (destroys and recreates)
         if ReloadType.LLM in reload_types:
