@@ -30,6 +30,7 @@ dependencies = [
   "httpx2",
   "faiss-cpu",
   "pysilero-vad",
+  "tinyasr",
   "llama-index",
   "llama-index-core",
   "llama-index-readers-file",

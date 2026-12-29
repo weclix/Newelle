@@ -13,12 +13,15 @@ src/handlers/memory/summary_memoripy_handler.py
 # src/handlers/memory/user_summary_handler.py
 src/handlers/rag/rag_handler.py
 src/handlers/rag/llamaindex_handler.py
-src/handlers/stt/custom_handler.py
+# 已剥离：custom 命令 STT
+# src/handlers/stt/custom_handler.py
 # src/handlers/stt/googlesr_handler.py
 # src/handlers/stt/groqsr_handler.py
-src/handlers/stt/openaisr_handler.py
+# 已剥离：OpenAI Whisper API STT
+# src/handlers/stt/openaisr_handler.py
 # src/handlers/stt/vosk_handler.py
-src/handlers/stt/whisper_handler.py
+# 已剥离：Whisper STT
+# src/handlers/stt/whisper_handler.py
 # src/handlers/stt/witai_handler.py
 # src/handlers/stt/sphinx_handler.py
 # src/handlers/stt/whispercpp_handler.py

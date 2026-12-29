@@ -31,7 +31,6 @@ class WebSearchHandler(Handler):
             - str: the text to send to the LLM
             - list: the list of sources (URL)
         """
-        return "", []
 
     def supports_streaming_query(self) -> bool:
         return False
@@ -112,4 +111,3 @@ class WebSearchHandler(Handler):
             - str: the text to send to the LLM
             - list: the list of sources (URL)
         """
-        return "", []

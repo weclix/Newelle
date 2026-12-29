@@ -8,6 +8,132 @@ Newelle 是一个 Linux 桌面 AI 助手应用，使用 Python + GTK4 开发，�
 - **源码目录**：`src/`（打包为 `newelle` 包，`package_dir={"newelle": "src"}`）
 - **核心模块**：`controller.py`、`main.py`、`window.py`、`modes.py`、`tools.py`、`extensions.py`、`ui_controller.py`（原 `skills.py` 已随 skills 功能剥离删除）
 
+## 当前变更记录（2026-12-29，STT 引擎 custom 剥离）
+
+### 变更主题：剥离 custom 命令 STT 引擎（`CustomSRHandler`）
+
+移除 `CustomSRHandler`（key `custom_command`，运行自定义 bash 命令的 STT）。按既定剥离模式：功能文件删除，引用注释保留（`# 已剥离：custom 命令 STT`）。剥离后 `AVAILABLE_STT` 仅剩 `tinyasr`。
+
+#### 已删除的功能文件（1 个）
+
+| 文件 | 说明 |
+|------|------|
+| `src/handlers/stt/custom_handler.py` | `CustomSRHandler`（`command` 设置与 `recognize_file`） |
+
+#### 已修改的文件（4 个）
+
+| 文件 | 变更内容 |
+|------|----------|
+| `src/handlers/stt/__init__.py` | 注释 `CustomSRHandler` 导入与 `__all__` 条目（带 `# 已剥离：custom 命令 STT` 标记） |
+| `src/constants.py` | 活跃导入行改为 `from .handlers.stt import TinyASRHandler`；`AVAILABLE_STT` 注释 `custom_command` 条目 |
+| `po/POTFILES` | 注释 `src/handlers/stt/custom_handler.py` 条目 |
+| `data/io.github.qwersyk.Newelle.gschema.xml` | `secondary-stt-engine` 默认值由 `"custom_command"` 改为 `"tinyasr"` |
+
+#### 备注
+
+- `stt-engine` 默认值本就是 `tinyasr`，无需改动
+- `setup.py` 的 `EXCLUDED_MODULES` 无需改动（文件已删除，由 `find_packages("src")` 自动跳过）
+- 已清理 `src/handlers/stt/__pycache__/custom_handler*.pyc`
+
+#### 已知行为变化
+
+- 选过 `custom_command` 的用户由 `controller.py` 的 `not in AVAILABLE_STT` 回退逻辑切换到 `tinyasr`（`secondary-stt-engine` 的回退会优先选 `secondary: True` 的引擎，仍是 `tinyasr`）
+- 新安装用户的 `secondary-stt-engine` 默认值由 `custom_command` 改为 `tinyasr`
+- 唤醒词/次级 STT 不再提供自定义命令选项；`stt-settings`/`stt-secondary-settings` 中的旧 `custom_command` 配置留在 dconf 中不再被读取
+- 剥离后 `AVAILABLE_STT` 仅剩 `tinyasr` 一个引擎（`secondary: True`，未标 `primary` 默认为 True，同时出现在主/次引擎选择列表中）
+
+#### 验证结果
+
+- ✅ `python3 -m compileall -q src` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ `.venv/bin/python`（占位 `gi`/`pylatexenc`/`httpx2`/`pyaudio`/`tinyasr` 等注入 + `builtins._`）导入 `newelle.handlers.stt`、`newelle.constants`、`newelle.controller` 成功
+- ✅ `newelle.handlers.stt.__all__` 为 `['STTHandler', 'TinyASRHandler']`
+- ✅ `AVAILABLE_STT` 键为 `['tinyasr']`，无 `custom_command`
+- ✅ `newelle.handlers.stt.custom_handler` 导入报 `ModuleNotFoundError`
+- ❌ 未启动 GUI 实测
+
+## 当前变更记录（2026-12-29，STT 引擎 OpenAI Whisper API 剥离）
+
+### 变更主题：剥离 OpenAI Whisper API STT 引擎（`OpenAISRHandler`）
+
+移除 `OpenAISRHandler`（key `openai_sr`，在线 Whisper API STT）。按既定剥离模式：功能文件删除，引用注释保留（`# 已剥离：OpenAI Whisper API STT`）。
+
+#### 已删除的功能文件（1 个）
+
+| 文件 | 说明 |
+|------|------|
+| `src/handlers/stt/openaisr_handler.py` | `OpenAISRHandler`（端点/API Key/模型/语言设置与 `recognize_file`） |
+
+#### 已修改的文件（3 个）
+
+| 文件 | 变更内容 |
+|------|----------|
+| `src/handlers/stt/__init__.py` | 注释 `OpenAISRHandler` 导入与 `__all__` 条目（带 `# 已剥离：OpenAI Whisper API STT` 标记） |
+| `src/constants.py` | 活跃导入行改为 `from .handlers.stt import CustomSRHandler, TinyASRHandler`；`AVAILABLE_STT` 注释 `openai_sr` 条目 |
+| `po/POTFILES` | 注释 `src/handlers/stt/openaisr_handler.py` 条目 |
+
+#### 备注
+
+- gschema 无需改动：`stt-engine` 默认值为 `tinyasr`，`secondary-stt-engine` 默认值为 `custom_command`，均仍有效
+- `pyproject.toml` 的 `openai` 依赖保留：`OpenAIEmbeddingHandler`（embeddings）与 `OpenAIImageHandler`（image_generator）仍使用 `openai`
+- `src/utility/model_icons.py` 的 `whisper` 图标映射是通用模型名→图标映射，保留
+- `src/handlers/stt/whisper_handler.py` 的 `WhisperHandler` 属另一个已剥离引擎（key `whisper`），与本次无关
+- `setup.py` 的 `EXCLUDED_MODULES` 无需改动（文件已删除）
+- 已清理 `src/handlers/stt/__pycache__/openaisr_handler*.pyc`
+
+#### 验证结果
+
+- ✅ `python3 -m compileall -q src` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ `.venv/bin/python`（占位 `gi`/`pylatexenc`/`httpx2`/`pyaudio`/`tinyasr` 注入 + `builtins._`）导入 `newelle.handlers.stt`、`newelle.constants`、`newelle.controller` 成功
+- ✅ `newelle.handlers.stt.__all__` 为 `['STTHandler', 'CustomSRHandler', 'TinyASRHandler']`
+- ✅ `AVAILABLE_STT` 键为 `['tinyasr', 'custom_command']`，无 `openai_sr`
+- ✅ `newelle.handlers.stt.openaisr_handler` 导入报 `ModuleNotFoundError`
+- ❌ 未启动 GUI 实测
+
+## 当前变更记录（2026-12-29，STT 引擎 Whisper 剥离）
+
+### 变更主题：剥离 OpenAI Whisper STT 引擎（`WhisperHandler`）
+
+移除 `WhisperHandler`（key `whisper`，本地离线 STT，需要 `openai-whisper` 包）。按既定剥离模式：功能文件删除，引用注释保留（`# 已剥离：Whisper STT`）。
+
+#### 已删除的功能文件（1 个）
+
+| 文件 | 说明 |
+|------|------|
+| `src/handlers/stt/whisper_handler.py` | `WhisperHandler`（`get_models`/`install`/`recognize_file`） |
+
+#### 已修改的文件（3 个）
+
+| 文件 | 变更内容 |
+|------|----------|
+| `src/handlers/stt/__init__.py` | 注释 `WhisperHandler` 导入与 `__all__` 条目（带 `# 已剥离：Whisper STT` 标记） |
+| `po/POTFILES` | 注释 `src/handlers/stt/whisper_handler.py` 条目 |
+| `data/io.github.qwersyk.Newelle.gschema.xml` | `stt-engine` 与 `wakeword-engine` 默认值由 `"whisper"` 改为 `"tinyasr"`（与运行时 `AVAILABLE_STT` 回退到首个引擎的结果一致） |
+
+#### 备注
+
+- `src/constants.py` 无改动：`WhisperHandler` 本就未在 `AVAILABLE_STT` 中注册（自 `fdfc131` 引入 whispercpp 后 `"whisper"` 条目已不存在），也未在导入行中
+- `src/utility/model_icons.py` 的 `whisper` 模型图标映射是通用模型名→图标映射（也用于 Whisper API 模型等），非本处理器专属，保留
+- `src/handlers/stt/openaisr_handler.py` 的 “Whisper Model”/`whisper-1` 属于 OpenAI Whisper API 引擎（`openai_sr`），与本剥离无关，保留
+- `setup.py` 的 `EXCLUDED_MODULES` 无需改动（文件已删除，由 `find_packages("src")` 自动跳过）
+- 已清理 `src/handlers/stt/__pycache__/whisper_handler*.pyc`；`build/` 下的陈旧副本未动
+
+#### 已知行为变化
+
+- `AVAILABLE_STT` 仍为 `tinyasr`、`openai_sr`、`custom_command` 三个引擎，无变化
+- 选过 `whisper` 引擎的用户由 `controller.py` 的 `not in AVAILABLE_STT` 回退逻辑切换到 `tinyasr`
+- 新安装用户的 `stt-engine`/`wakeword-engine` 默认值由 `whisper` 改为 `tinyasr`（实际运行时行为与之前的回退结果相同）
+
+#### 验证结果
+
+- ✅ `python3 -m compileall -q src` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ `newelle.handlers.stt` 导入成功，`__all__` 为 `['STTHandler', 'CustomSRHandler', 'OpenAISRHandler', 'TinyASRHandler']`
+- ✅ `newelle.handlers.stt.whisper_handler` 导入报 `ModuleNotFoundError`
+- ✅ `newelle.constants` 导入成功，`AVAILABLE_STT` 键为 `['tinyasr', 'openai_sr', 'custom_command']`，无 `WhisperHandler`
+- ❌ 未启动 GUI 实测
+
 ## 当前变更记录（2026-12-29，合并上游 dev：TinyASR 支持）
 
 ### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 的 `dev` 分支至 `481ef78`

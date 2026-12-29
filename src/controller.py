@@ -16,7 +16,7 @@ from .modes import ModeManager, DEFAULT_MODE_NAME
 from .workspaces import WorkspaceController, WorkspaceStorage, shared_workspace_property, workspace_request, workspace_storage
 from .subagents import SubagentManager
 from .subagent_runtime import SubagentSessionRuntime
-from .utility.media import chat_contains_vision, get_image_base64, get_image_path, extract_supported_files
+from .utility.media import chat_contains_vision, get_image_base64, extract_supported_files
 from .utility.audio_input import AudioInputManager
 from .utility.media import audio_history_text, audio_text, extract_audio, prepend_user_message_context
 from .utility.message_chunk import get_message_chunks, normalize_tool_arguments
@@ -51,7 +51,7 @@ from .utility.profile_settings import (
     save_live_settings_to_profiles,
 )
 from .utility.source_attribution import format_source_context
-from .constants import AVAILABLE_INTEGRATIONS, AVAILABLE_WEBSEARCH, AVAILABLE_IMAGE_GENERATORS, DIR_NAME, SCHEMA_ID, PROMPTS, AVAILABLE_STT, AVAILABLE_LLMS, AVAILABLE_RAGS, AVAILABLE_PROMPTS, AVAILABLE_MEMORIES, AVAILABLE_EMBEDDINGS, SETTINGS_GROUPS, restore_handlers, restore_prompts
+from .constants import AVAILABLE_INTEGRATIONS, AVAILABLE_WEBSEARCH, AVAILABLE_IMAGE_GENERATORS, DIR_NAME, SCHEMA_ID, PROMPTS, AVAILABLE_STT, AVAILABLE_LLMS, AVAILABLE_RAGS, AVAILABLE_PROMPTS, AVAILABLE_MEMORIES, AVAILABLE_EMBEDDINGS, SETTINGS_GROUPS
 import threading
 import json
 import datetime
@@ -64,7 +64,7 @@ from .utility.context_manager import CacheContextManager, ContextManager, TrimRe
 from .utility.usage_tracker import get_usage_tracker
 from .utility.replacehelper import PromptFormatter, replace_variables_dict
 from .constants import DEFAULT_PROMPTS, NATIVE_TOOLS_PROMPT
-from enum import Enum 
+from enum import Enum
 from .handlers import Handler
 from .handlers.handler import SettingsCache, SettingsSnapshot
 from .ui_controller import UIController
@@ -78,15 +78,15 @@ class ReloadType(Enum):
     """
     Enum for reload type
 
-    Attributes: 
-        NONE: Nothing to realod  
+    Attributes:
+        NONE: Nothing to realod
         LLM: Reload LLM
         # TTS: Reload TTS  # 已剥离：TTS 组件
-        STT: Reload STT 
-        PROMPTS: Reload PROMPTS 
-        RAG: Reload RAG 
-        MEMORIES: Reload MEMORIES 
-        EMBEDDINGS: Reload EMBEDDINGS 
+        STT: Reload STT
+        PROMPTS: Reload PROMPTS
+        RAG: Reload RAG
+        MEMORIES: Reload MEMORIES
+        EMBEDDINGS: Reload EMBEDDINGS
         # EXTENSIONS: Reload EXTENSIONS  # 已剥离：扩展功能
         SECONDARY_LLM: Reload SECONDARY_LLM
         RELOAD_CHAT: Reload RELOAD_CHAT
@@ -107,28 +107,28 @@ class ReloadType(Enum):
     OFFERS = 13
     TOOLS = 14
     WAKEWORD = 15
-    IMAGE_GENERATOR = 16 
+    IMAGE_GENERATOR = 16
     COMPACT_MODE = 17
     COMPACT_INPUT_BAR = 18
 
 class NewelleController(WorkspaceController):
     """Main controller, manages the application
 
-    Attributes: 
-        settings: Gio Settings 
-        python_path: Path for python sources 
-        newelle_settings: current NewelleSettings object 
-        handlers: HandlersManager object 
-        config_dir: Config dir of the application 
-        data_dir: data dir of the application 
-        cache_dir: cache dir of the application 
-        pip_path: Path for the runtime pip dependencies  
-        models_dir: Path for the models 
+    Attributes:
+        settings: Gio Settings
+        python_path: Path for python sources
+        newelle_settings: current NewelleSettings object
+        handlers: HandlersManager object
+        config_dir: Config dir of the application
+        data_dir: data dir of the application
+        cache_dir: cache dir of the application
+        pip_path: Path for the runtime pip dependencies
+        models_dir: Path for the models
         # extension_path: Path for the extensions  # 已剥离：扩展功能
         extensions_cache: Path for the integrations cache
         filename: Chat object filename
         chat: current chat
-        # extensionloader: Extensionloader object  # 已剥离：扩展功能 
+        # extensionloader: Extensionloader object  # 已剥离：扩展功能
     """
     chats = shared_workspace_property("chats")
     folders = shared_workspace_property("folders")
@@ -209,7 +209,7 @@ class NewelleController(WorkspaceController):
                 fallback = self._get_fallback_chat_id()
                 if fallback is not None:
                     self.chats[fallback]["chat"] = value
-    
+
     def get_chat_by_id(self, chat_id):
         """Get chat messages list by explicit chat_id.
 
@@ -222,7 +222,7 @@ class NewelleController(WorkspaceController):
         if hasattr(self, 'chats') and self.chats and chat_id in self.chats:
             return self.chats[chat_id]["chat"]
         return []
-    
+
     def set_chat_by_id(self, chat_id, value):
         """Set chat messages list by explicit chat_id.
 
@@ -1795,7 +1795,7 @@ class NewelleController(WorkspaceController):
 #         """Change extension loader
 #
 #         Args:
-#             extensionloader (): new extension loader 
+#             extensionloader (): new extension loader
 #         """
 #         self.extensionloader = extensionloader
 #         self.handlers.extensionloader = extensionloader
@@ -1811,7 +1811,7 @@ class NewelleController(WorkspaceController):
     def get_mcp_integration(self):
         loader = getattr(self, "integrationsloader", None)
         return loader.extensionsmap.get("mcp") if loader is not None else None
-    
+
     def update_mcp_tools(self):
         """Reload the tools offered by the configured MCP servers.
 
@@ -1821,7 +1821,7 @@ class NewelleController(WorkspaceController):
         mcp_integration = self.get_mcp_integration()
         if mcp_integration is not None:
             mcp_integration.update_tools()
-    
+
     def get_commands(self):
         commands = [Command("cd", _("Change workspace folder"), self.cd_command,
                             icon_name="folder-open-symbolic", restore_func=self.restore_cd_command),
@@ -1831,11 +1831,11 @@ class NewelleController(WorkspaceController):
         # 已剥离：扩展功能
         # commands.extend(self.extensionloader.get_commands())
         return commands
-    
+
     def get_command(self, name):
         for command in self.get_commands():
             if command.name == name:
-                return command 
+                return command
 
         return None
 
@@ -1912,7 +1912,7 @@ class NewelleController(WorkspaceController):
         # Add tools from memory and rag handlers
         self.handlers.add_tools(tools)
         self.tools = tools
-    
+
     def get_enabled_tools(self, mode_name: str | None = None) -> list:
         """Get the list of enabled tools
 
@@ -1947,7 +1947,7 @@ class NewelleController(WorkspaceController):
                 enabled_tools.append(tool)
 
         return enabled_tools
-        
+
     # 已剥离：扩展功能：加载用户扩展
 #     def load_extensions(self):
 #         """Load extensions"""
@@ -2012,8 +2012,8 @@ class NewelleController(WorkspaceController):
         """Create a profile
 
         Args:
-            profile_name (): name of the profile 
-            picture (): path to the profile picture 
+            profile_name (): name of the profile
+            picture (): path to the profile picture
             settings (): saved values for the overridden groups. When empty,
                 they start as a copy of what the parent profile uses.
             settings_groups (): groups this profile overrides
@@ -2165,7 +2165,7 @@ class NewelleController(WorkspaceController):
         Profiles based on it are re-based on its own parent.
 
         Args:
-            profile_name (): name of the profile to delete 
+            profile_name (): name of the profile to delete
         """
         if profile_name == ROOT_PROFILE or profile_name == self.settings.get_string("current-profile"):
             return
@@ -2248,7 +2248,7 @@ class NewelleController(WorkspaceController):
         profiles = self._load_profiles()
         save_live_settings_to_profiles(self.settings, profiles, self.current_profile, SETTINGS_GROUPS)
         self._save_profiles(profiles)
-    
+
     def export_profile(self, profile_name, remove_passwords=False, export_propic=False, export_skills=False):
         """Export a profile
 
@@ -2723,7 +2723,7 @@ class NewelleController(WorkspaceController):
 
     def update_memory(self, bot_response, chat=None):
         """Update memory with bot response.
-        
+
         Args:
             bot_response: The bot's response message
             chat: Optional chat messages list. If None, uses current chat.
@@ -3177,18 +3177,18 @@ class NewelleController(WorkspaceController):
         if prompts is None:
             yield ('error', 'Invalid chat ID: the chat may have been deleted')
             return
-        
+
         # Check for edited messages
         new_history = self.get_history(chat=chat, ignore_limit=True)
         edited_messages = get_edited_messages(new_history, old_history)
-        
+
         if edited_messages is None:
              if len(new_history) < len(old_history):
                  yield ('reload_chat', None)
         else:
              for message in edited_messages:
                  yield ('reload_message', message)
-                 
+
         if len(chat) == 0:
             yield ('done', None)
             return
@@ -3247,7 +3247,7 @@ class NewelleController(WorkspaceController):
                     send_history,
                     prompts,
                     timed_update_callback,
-                    [stream_number_variable], 
+                    [stream_number_variable],
                 )
             else:
                 message_label = model.send_message(request_message, send_history, prompts)
@@ -3257,10 +3257,10 @@ class NewelleController(WorkspaceController):
             raw_message_label = str(message_label)
             response_metadata = getattr(message_label, "response_metadata", None)
             response_usage = getattr(message_label, "usage", None)
-            
+
             # Post-generation logic
             last_generation_time = time.time() - t1
-            
+
             prompt_sections = self._prompt_sections(prompts, prompt_titles, history, current_entry, lore_tokens)
             input_tokens = sum(section["tokens"] for section in prompt_sections)
             provider = getattr(model, "key", "") or type(model).__name__
@@ -3268,12 +3268,12 @@ class NewelleController(WorkspaceController):
                 model_name = str(model.get_selected_model() or "")
             except Exception:  # noqa: BLE001 -- Model names are informational; never fail a response over them.
                 model_name = ""
-            
+
             output_tokens = count_tokens(message_label)
             if response_usage is not None:
                 input_tokens = response_usage.get("input_tokens", input_tokens)
                 output_tokens = response_usage.get("output_tokens", output_tokens)
-            
+
             message_label = clean_bot_response(message_label)
 
         except Exception as e:
@@ -3287,10 +3287,10 @@ class NewelleController(WorkspaceController):
         # chat, message_label = self.extensionloader.postprocess_history(chat, message_label)
         if message_label != raw_message_label:
             response_metadata = None
-        
+
         # Update the chat in storage if it was modified
         self.set_chat_by_id(effective_chat_id, chat)
-        
+
         # Check for edited messages again
         edited_messages = get_edited_messages(chat, old_history)
         if edited_messages is None:
@@ -3305,7 +3305,7 @@ class NewelleController(WorkspaceController):
                             for chunk in get_message_chunks(message_label))
         if audio_turn is None or not tool_response:
             self.update_memory(message_label, chat=chat)
-        
+
         # Return final message and tokens
         yield ('finished', {
             'message': message_label,
@@ -3519,7 +3519,7 @@ class NewelleController(WorkspaceController):
             )
 
         history = self.get_history(chat=self.chats[chat_id]["chat"], include_last_message=True, ignore_limit=True)
-        
+
         # Avoid history duplication: check the last entry is the current message.
         last_entry_is_current = bool(
             history
@@ -3626,7 +3626,7 @@ class NewelleController(WorkspaceController):
                     full_response += text
                     if on_message_callback:
                         on_message_callback(text)
-                
+
                 # Each handler appends ``prompt`` to the history it receives.
                 # Remove that prompt only from this request-local copy; mutating
                 # ``current_history`` here would corrupt subsequent tool turns.
@@ -3700,10 +3700,10 @@ class NewelleController(WorkspaceController):
                 response_metadata = getattr(response, "response_metadata", None)
                 response_usage = getattr(response, "usage", None)
                 chunks = get_message_chunks(response_text)
-                
+
                 text_content = ""
                 tool_calls = []
-                
+
                 for chunk in chunks:
                     if chunk.type == "tool_call":
                         tool_calls.append({
@@ -3731,7 +3731,7 @@ class NewelleController(WorkspaceController):
                 # done. Consumers already de-duplicate cumulative updates.
                 if model.stream_enabled() and not tool_calls and on_message_callback:
                     on_message_callback(response)
-                
+
                 # A stopped response may still contain tool calls that must not run.
                 if not tool_calls or final_synthesis_turn or stop_generation_event.is_set():
                     final_content = response_text if not tool_calls else text_content
@@ -3890,7 +3890,7 @@ class NewelleController(WorkspaceController):
                         console_output = native_scope.format_output(console_output, fallback_schema)
                         cont = True
                     tool_result_msg = f"[Tool: {wire_name}, ID: {tool_uuid}]\n{console_output}"
-                    
+
                     console_entry = {
                         "User": "Console",
                         "Message": tool_result_msg,
@@ -3938,7 +3938,7 @@ class NewelleController(WorkspaceController):
                     if steering_messages and save_chat:
                         self.schedule_save()
                 iteration += 1
-            
+
             # Let extensions/integrations postprocess the final response,
             # mirroring generate_response.
             if extension_processing:
@@ -4027,7 +4027,7 @@ class NewelleSettings:
         """Basic settings loading
 
         Args:
-            settings (): settings manager object 
+            settings (): settings manager object
         """
         self.settings = settings
         self.profile_settings = json.loads(self.settings.get_string("profiles"))
@@ -4039,7 +4039,7 @@ class NewelleSettings:
         # Init variables
         # self.automatic_stt_status = False  # 已剥离：STT 自动听写
         settings = self.settings
-       
+
         # Get settings variables
         self.offers = settings.get_int("offers")
         self.virtualization = settings.get_boolean("virtualization")
@@ -4090,7 +4090,7 @@ class NewelleSettings:
         self.use_secondary_language_model = self.settings.get_boolean("secondary-llm-on")
         self.use_secondary_language_model_for_vision = self.settings.get_boolean("secondary-llm-vision")
         self.custom_prompts = json.loads(self.settings.get_string("custom-prompts"))
-        self.prompts_settings = json.loads(self.settings.get_string("prompts-settings")) 
+        self.prompts_settings = json.loads(self.settings.get_string("prompts-settings"))
         self.user_message_prompts_settings = json.loads(self.settings.get_string("user-message-prompts"))
         # 已剥离：扩展功能
         # self.extensions_settings = self.settings.get_string("extensions-settings")
@@ -4237,7 +4237,7 @@ class NewelleSettings:
         """Find the difference between two NewelleSettings
 
         Args:
-            new_settings (NewelleSettings): settings to compare   
+            new_settings (NewelleSettings): settings to compare
 
         Returns:
             list[ReloadType]: list of ReloadType to reload
@@ -4247,7 +4247,7 @@ class NewelleSettings:
             reloads.append(ReloadType.LLM)
         if self.secondary_language_model != new_settings.secondary_language_model or self.use_secondary_language_model != new_settings.use_secondary_language_model or self.use_secondary_language_model_for_vision != new_settings.use_secondary_language_model_for_vision or self.secondary_language_model_settings != new_settings.secondary_language_model_settings:
             reloads.append(ReloadType.SECONDARY_LLM)
-        
+
         # 已剥离：TTS 组件
         # if self.tts_program != new_settings.tts_program:
         #     reloads.append(ReloadType.TTS)
@@ -4267,7 +4267,7 @@ class NewelleSettings:
 
         if self.rag_on != new_settings.rag_on or self.rag_model != new_settings.rag_model or self.rag_settings != new_settings.rag_settings:
             reloads.append(ReloadType.RAG)
-            
+
         # 已剥离：扩展功能
         # if self.extensions_settings != new_settings.extensions_settings:
         #     reloads += [ReloadType.EXTENSIONS, ReloadType.LLM, ReloadType.SECONDARY_LLM, ReloadType.EMBEDDINGS, ReloadType.EMBEDDINGS, ReloadType.MEMORIES, ReloadType.RAG, ReloadType.WEBSEARCH]
@@ -4322,17 +4322,17 @@ class NewelleSettings:
 class HandlersManager:
     """Manage handlers
 
-    Attributes: 
-        settings: Gio.Settings 
+    Attributes:
+        settings: Gio.Settings
         # extensionloader: ExtensionLoader  # 已剥离：扩展功能
-        directory: Models direcotry 
-        handlers: Cached handlers 
-        llm: LLM Handler 
-        stt: STT Handler 
+        directory: Models direcotry
+        handlers: Cached handlers
+        llm: LLM Handler
+        stt: STT Handler
         # tts: TTS Handler  # 已剥离：TTS 组件
-        embedding: Embedding Handler 
+        embedding: Embedding Handler
         memory: Memory Handler
-        rag: RAG Handler 
+        rag: RAG Handler
         # interfaces: List of Interface handlers
     """
     DUPLICATED_LLMS_SETTINGS_KEY = "__duplicated_llm_handlers__"
@@ -4663,7 +4663,7 @@ class HandlersManager:
             newelle_settings.websearch_model = list(AVAILABLE_WEBSEARCH.keys())[0]
         if newelle_settings.image_generator not in AVAILABLE_IMAGE_GENERATORS:
             newelle_settings.image_generator = list(AVAILABLE_IMAGE_GENERATORS.keys())[0]
-      
+
     def set_ui_controller(self, ui_controller):
         self.ui_controller = ui_controller
 
@@ -4694,7 +4694,7 @@ class HandlersManager:
         self.websearch : WebSearchHandler = self.get_object(AVAILABLE_WEBSEARCH, newelle_settings.websearch_model)
         self.image_generator : ImageGeneratorHandler = self.get_object(AVAILABLE_IMAGE_GENERATORS, newelle_settings.image_generator)
         # self.refresh_interfaces(auto_start=not skip_auto_start_interfaces)
-        # Assign handlers 
+        # Assign handlers
         self.integrationsloader.set_handlers(self.llm, self.stt, self.secondary_llm, self.embedding, self.rag, self.memory, self.websearch)
         # 已剥离：扩展功能
         # self.extensionloader.set_handlers(self.llm, self.stt, self.secondary_llm, self.embedding, self.rag, self.memory, self.websearch)
@@ -4933,11 +4933,11 @@ class HandlersManager:
         self.embedding.load_model()
         if self.settings.get_boolean("rag-on"):
             self.rag.load()
-        
+
 
     def install_missing_handlers(self):
-        """Install selected handlers that are not installed. Assumes that select_handlers has been called""" 
-        handlers = [self.llm, self.stt, self.memory, 
+        """Install selected handlers that are not installed. Assumes that select_handlers has been called"""
+        handlers = [self.llm, self.stt, self.memory,
                     self.embedding, self.rag, self.websearch, self.image_generator]
         for handler in handlers:
             if not handler.is_installed():
@@ -4978,7 +4978,7 @@ class HandlersManager:
         for key in AVAILABLE_IMAGE_GENERATORS:
             self.handlers[(key, self.convert_constants(AVAILABLE_IMAGE_GENERATORS), False)] = self.get_object(AVAILABLE_IMAGE_GENERATORS, key)
         self.handlers_cached.release()
-    
+
     def convert_constants(self, constants: str | dict[str, Any]) -> (str | dict):
         """Get an handler instance for the specified handler key
 
@@ -4987,10 +4987,10 @@ class HandlersManager:
             key: key of the specified handler
 
         Raises:
-            Exception: if the constant is not valid 
+            Exception: if the constant is not valid
 
         Returns:
-            The created handler           
+            The created handler
         """
         if type(constants) is str:
             match constants:
@@ -5051,10 +5051,10 @@ class HandlersManager:
             secondary: if to use secondary settings
 
         Raises:
-            Exception: if the constant is not valid 
+            Exception: if the constant is not valid
 
         Returns:
-            The created handler           
+            The created handler
         """
         cache_key = (key, self.convert_constants(constants), secondary)
         if cache_key in self.handlers:
@@ -5093,12 +5093,12 @@ class HandlersManager:
         """Get the constants from an hander
 
         Args:
-            handler: the handler 
+            handler: the handler
 
         Raises:
             Exception: if the handler is not known
 
-        Returns: AVAILABLE_LLMS, AVAILABLE_STT, AVAILABLE_TTS based on the type of the handler 
+        Returns: AVAILABLE_LLMS, AVAILABLE_STT, AVAILABLE_TTS based on the type of the handler
         """
         # 已剥离：TTS 组件
         # if issubclass(type(handler), TTSHandler):
@@ -5125,7 +5125,7 @@ class HandlersManager:
         #     return AVAILABLE_INTERFACES
         else:
             raise Exception("Unknown handler")
-    
+
     def remove_passwords(self, settings_dict):
         for key, handler in self.handlers.items():
             h : Handler = handler

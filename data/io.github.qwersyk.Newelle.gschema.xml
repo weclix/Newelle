@@ -142,7 +142,7 @@
             <default>0.96</default>
         </key>
 	      <key name="stt-engine" type="s">
-            <default>"whisper"</default>
+            <default>"tinyasr"</default>
         </key>
 	      <key name="stt-settings" type="s">
 	        <default>"{}"</default>
@@ -339,7 +339,7 @@
             <default>"secondary-stt"</default>
         </key>
         <key name="wakeword-engine" type="s">
-            <default>"whisper"</default>
+            <default>"tinyasr"</default>
         </key>
         <key name="wakeword-engine-settings" type="s">
             <default>"{}"</default>
@@ -363,7 +363,7 @@
             <default>false</default>
         </key>
         <key name="secondary-stt-engine" type="s">
-            <default>"custom_command"</default>
+            <default>"tinyasr"</default>
         </key>
         <key name="stt-secondary-settings" type="s">
             <default>"{}"</default>

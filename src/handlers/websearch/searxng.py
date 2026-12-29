@@ -16,10 +16,10 @@ class SearXNGHandler(WebSearchHandler):
     def supports_streaming_query(self) -> bool:
         return self.get_setting("streaming")
 
-    def query(self, keywords: str, max_results: int = None) -> tuple[str, list]:
+    def query(self, keywords: str, max_results: int |None= None) -> tuple[str, list]:
         return self.query_streaming(keywords, lambda title, link, favicon: None, max_results=max_results)
 
-    def query_streaming(self, keywords: str, add_website, max_results: int = None) -> tuple[str, list]:
+    def query_streaming(self, keywords: str, add_website, max_results: int|None = None) -> tuple[str, list]:
         try:
            results = self.get_links(keywords)
         except Exception as e:
@@ -34,7 +34,7 @@ class SearXNGHandler(WebSearchHandler):
             self.format_source(result["title"], result["url"], result["text"][:3000])
             for result in content
         )
-        return text, urls
+        return (text, urls)
 
     def extract_links_from_html(self,response):
         from urllib.parse import urljoin

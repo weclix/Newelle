@@ -10,7 +10,9 @@ from .handlers.llm import ClaudeHandler
 # from .handlers.stt import OpenAISRHandler, WhisperCPPHandler, WitAIHandler, CustomSRHandler, OpenWakeWordHandler
 # from .handlers.stt import OpenAISRHandler, WitAIHandler, CustomSRHandler, OpenWakeWordHandler
 # from .handlers.stt import OpenAISRHandler, WitAIHandler, CustomSRHandler
-from .handlers.stt import OpenAISRHandler, CustomSRHandler, TinyASRHandler
+# 已剥离：custom 命令 STT
+# from .handlers.stt import CustomSRHandler, TinyASRHandler
+from .handlers.stt import TinyASRHandler
 from .handlers.embeddings import OpenAIEmbeddingHandler
 # from .handlers.embeddings import WordLlamaHandler, GeminiEmbeddingHanlder, OllamaEmbeddingHandler, Model2VecHandler, LlamaCPPEmbeddingHandler
 # 已剥离：记忆实现（UserSummaryHandler / AgenticMemoryHandler / LlamaIndexMemoryHandler）
@@ -231,14 +233,15 @@ AVAILABLE_STT = {
     #     "class": VoskHandler,
     #     "secondary": True,
     # },
-    "openai_sr": {
-        "key": "openai_sr",
-        "title": _("Whisper API"),
-        "description": _("Uses OpenAI Whisper API"),
-        "website": "https://platform.openai.com/docs/guides/speech-to-text",
-        "class": OpenAISRHandler,
-        "secondary": True,
-    },
+    # 已剥离：OpenAI Whisper API STT
+    # "openai_sr": {
+    #     "key": "openai_sr",
+    #     "title": _("Whisper API"),
+    #     "description": _("Uses OpenAI Whisper API"),
+    #     "website": "https://platform.openai.com/docs/guides/speech-to-text",
+    #     "class": OpenAISRHandler,
+    #     "secondary": True,
+    # },
     # "mistral_sr": {
     #     "key": "mistral_sr",
     #     "title": _("Mistral Speech Recognition"),
@@ -247,13 +250,14 @@ AVAILABLE_STT = {
     #     "class": MistralSTTHandler,
     #     "secondary": True,
     # },
-   "custom_command": {
-        "key": "custom_command",
-        "title": _("Custom command"),
-        "description": _("Runs a custom command"),
-        "class": CustomSRHandler,
-        "secondary": True,
-    }
+    # 已剥离：custom 命令 STT
+    # "custom_command": {
+    #     "key": "custom_command",
+    #     "title": _("Custom command"),
+    #     "description": _("Runs a custom command"),
+    #     "class": CustomSRHandler,
+    #     "secondary": True,
+    # }
 }
 
 

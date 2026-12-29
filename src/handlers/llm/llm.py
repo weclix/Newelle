@@ -1,6 +1,7 @@
 from abc import abstractmethod
 from collections import OrderedDict
-from typing import Callable, Any
+from typing import Any
+from collections.abc import Callable
 import functools
 import json
 import threading
@@ -147,7 +148,7 @@ class LLMHandler(Handler):
         self.running = False
 
     def get_models_list(self):
-        return tuple()
+        return ()
 
     def get_duplication_settings(self) -> list[dict] | None:
         """Return settings requested when duplicating this handler.
@@ -248,8 +249,7 @@ class LLMHandler(Handler):
 
         Returns:
             str: generated text
-        """        
-        pass
+        """
 
     @abstractmethod
     def generate_text_stream(self, prompt: str, history: list[dict[str, str]] = [], system_prompt: list[str] = [], on_update: Callable[[str], Any] = lambda _: None, extra_args : list = []) -> str:
@@ -261,11 +261,10 @@ class LLMHandler(Handler):
             system_prompt (list[str], optional): content of the system prompt. Defaults to [].
             on_update (Callable[[str], Any], optional): Function to call when text is generated. The partial message is the first agrument Defaults to ().
             extra_args (list, optional): extra arguments to pass to the on_update function. Defaults to [].
-        
+
         Returns:
             str: generated text
-        """  
-        pass
+        """
 
     def stop(self):
         """Stop the generation"""
@@ -281,7 +280,7 @@ class LLMHandler(Handler):
 
         Returns:
             str: Response of the bot
-        """        
+        """
         history = [{**item, "Message": prepare_file_message(prepare_audio_message(item["Message"], self.supports_audio()))} if item.get("User") == "User" else item for item in history]
         return self.generate_text(prepare_file_message(prepare_audio_message(message, self.supports_audio())), history, system_prompt)
 
@@ -296,10 +295,10 @@ class LLMHandler(Handler):
 
         Returns:
             str: Response of the bot
-        """        
+        """
         history = [{**item, "Message": prepare_file_message(prepare_audio_message(item["Message"], self.supports_audio()))} if item.get("User") == "User" else item for item in history]
         return self.generate_text_stream(prepare_file_message(prepare_audio_message(message, self.supports_audio())), history, system_prompt, on_update, extra_args)
- 
+
     def get_suggestions(self, request_prompt:str = "", amount:int=1, history: list[dict[str, str]] = []) -> list[str]:
         """Get suggestions for the current chat. The default implementation expects the result as a JSON Array containing the suggestions
 

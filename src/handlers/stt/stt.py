@@ -55,7 +55,6 @@ class STTHandler(Handler):
     @abstractmethod
     def recognize_file(self, path) -> str | None:
         """Recognize a given audio file"""
-        pass
 
     def get_extra_settings(self) -> list:
         if not self.is_secondary() and self.supports_live_transcription():
