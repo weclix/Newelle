@@ -6,11 +6,11 @@ from .handlers.llm import ClaudeHandler
 # from .handlers.tts import ElevenLabs, gTTSHandler, EspeakHandler, CustomTTSHandler, KokoroTTSHandler, OpenAITTSHandler, GroqTTSHandler, EdgeTTSHandler, MistralTTSHandler
 # 已剥离：TTS 组件
 # from .handlers.tts import CustomOpenAITTSHandler
-# from .handlers.stt import GroqSRHandler, OpenAISRHandler, SphinxHandler, GoogleSRHandler, WhisperCPPHandler, WitAIHandler, VoskHandler, CustomSRHandler, OpenWakeWordHandler, MistralSTTHandler
+# from .handlers.stt import GroqSRHandler, OpenAISRHandler, SphinxHandler, GoogleSRHandler, WhisperCPPHandler, WitAIHandler, VoskHandler, CustomSRHandler, OpenWakeWordHandler, MistralSTTHandler, TinyASRHandler
 # from .handlers.stt import OpenAISRHandler, WhisperCPPHandler, WitAIHandler, CustomSRHandler, OpenWakeWordHandler
 # from .handlers.stt import OpenAISRHandler, WitAIHandler, CustomSRHandler, OpenWakeWordHandler
 # from .handlers.stt import OpenAISRHandler, WitAIHandler, CustomSRHandler
-from .handlers.stt import OpenAISRHandler, CustomSRHandler
+from .handlers.stt import OpenAISRHandler, CustomSRHandler, TinyASRHandler
 from .handlers.embeddings import OpenAIEmbeddingHandler
 # from .handlers.embeddings import WordLlamaHandler, GeminiEmbeddingHanlder, OllamaEmbeddingHandler, Model2VecHandler, LlamaCPPEmbeddingHandler
 # 已剥离：记忆实现（UserSummaryHandler / AgenticMemoryHandler / LlamaIndexMemoryHandler）
@@ -168,6 +168,14 @@ AVAILABLE_LLMS = {
 }
 
 AVAILABLE_STT = {
+    "tinyasr": {
+        "key": "tinyasr",
+        "title": _("TinyASR"),
+        "description": _("Local speech recognition with live transcription. Works offline after downloading a model."),
+        "website": "https://github.com/yshalsager/tinyasr-python",
+        "class": TinyASRHandler,
+        "secondary": True,
+    },
     # "whispercpp": {
     #     "key": "whispercpp",
     #     "title": _("Whisper C++"),

@@ -22,6 +22,7 @@ src/handlers/stt/whisper_handler.py
 # src/handlers/stt/witai_handler.py
 # src/handlers/stt/sphinx_handler.py
 # src/handlers/stt/whispercpp_handler.py
+src/handlers/stt/tinyasr_handler.py
 # src/handlers/tts/custom_openai_tts.py
 # src/handlers/tts/groq_tts_handler.py
 # src/handlers/tts/openai_tts_handler.py

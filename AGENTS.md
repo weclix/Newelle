@@ -8,6 +8,57 @@ Newelle 是一个 Linux 桌面 AI 助手应用，使用 Python + GTK4 开发，�
 - **源码目录**：`src/`（打包为 `newelle` 包，`package_dir={"newelle": "src"}`）
 - **核心模块**：`controller.py`、`main.py`、`window.py`、`modes.py`、`tools.py`、`extensions.py`、`ui_controller.py`（原 `skills.py` 已随 skills 功能剥离删除）
 
+## 当前变更记录（2026-12-29，合并上游 dev：TinyASR 支持）
+
+### 变更主题：合并上游 `FrancescoCaracciolo/Newelle` 的 `dev` 分支至 `481ef78`
+
+合入上游 1 个提交：
+
+- `481ef78` Add support for TinyASR — 新增本地离线 STT 引擎 `TinyASRHandler`（`tinyasr` key，走预编译 wheel，支持实时转写），`STTHandler` 新增 `live_transcription_default` 类属性（默认 `False`，TinyASR 设为 `True`），`AVAILABLE_STT` 增加 `tinyasr` 条目
+
+#### 新增文件（1 个）
+
+| 文件 | 说明 |
+|------|------|
+| `src/handlers/stt/tinyasr_handler.py` | `TinyASRHandler`（模型下载/管理、流式转写、`recognize_file`） |
+
+#### 已修改的文件
+
+| 文件 | 变更内容 |
+|------|----------|
+| `src/constants.py` | 导入 `TinyASRHandler`，`AVAILABLE_STT` 首项加入活跃的 `tinyasr` 条目 |
+| `src/handlers/stt/__init__.py` | 导入并导出 `TinyASRHandler`（其余已剥离引擎保持注释） |
+| `src/handlers/stt/stt.py` | 上游改动自动合并：`live_transcription_default` 类属性与 `live_transcription_enabled()`/`get_extra_settings()` 使用它 |
+| `po/POTFILES` | 新增 `src/handlers/stt/tinyasr_handler.py` |
+
+#### 冲突处理
+
+| 文件 | 处理 |
+|------|------|
+| `src/meson.build` | 保持删除（meson 已剥离） |
+| `src/constants.py` | 保留本地剥离状态；导入行加入 `TinyASRHandler`，`AVAILABLE_STT` 加入 `tinyasr` 条目，其余已剥离引擎保持注释 |
+| `src/handlers/stt/__init__.py` | 保留本地剥离状态；仅新增 `TinyASRHandler` 导入与 `__all__` 条目 |
+
+#### 本地适配
+
+| 文件 | 变更内容 |
+|------|----------|
+| `src/handlers/stt/tinyasr_handler.py` | 按剥离模式注释 `from ...utility.pip import install_module`（`utility/pip.py` 已剥离）及 `install()` 内的 `install_module(TINYASR_REQUIREMENT, ...)` 安装与 `RuntimeError` 检查，保留 `settings_update()`；`is_installed()` 仍通过 `import tinyasr` 检测 |
+
+#### 备注
+
+- `src/utility/live_transcription.py`、`src/utility/vad.py` 本地已存在，`resample_pcm` 可用；`ExtraSettings` 各设置类与 `current_download_task` 均存在
+- `setup.py` 的 `EXCLUDED_MODULES` 无需改动（新文件由 `find_packages("src")` 自动打包）
+- gschema 无需改动（`tinyasr` 通过 `AVAILABLE_STT` 动态注册）
+
+#### 验证结果
+
+- ✅ `python3 -m compileall -q src` 通过
+- ✅ `glib-compile-schemas --strict --dry-run data` 通过
+- ✅ `.venv/bin/python`（占位 `gi`/`pylatexenc`/`httpx2`/`pyaudio`/`tinyasr` 注入 + `builtins._`）导入 `newelle.handlers.stt`、`newelle.handlers.stt.tinyasr_handler`、`newelle.constants`、`newelle.controller` 成功
+- ✅ `AVAILABLE_STT` 键为 `['tinyasr', 'openai_sr', 'custom_command']`，`tinyasr` 条目指向 `TinyASRHandler`
+- ❌ 未启动 GUI 实测；未安装 `tinyasr` 包（`install()` 已按剥离模式注释，需用户自行安装预编译 wheel）
+
 ## 当前变更记录（2026-12-28，合并上游 qwersyk/master）
 
 ### 变更主题：合并 `qwersyk/Newelle` 的 `master` 分支至 `35040be`
